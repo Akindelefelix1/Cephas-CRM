@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { ArrowRight, Eye, EyeOff, LoaderCircle } from "lucide-react";
 import { authClient } from "./auth";
 import { CRMApp } from "./App";
+import { isDisposableEmail } from "./utils/disposableEmail";
 
 const authEmailOtp = authClient as typeof authClient & {
   emailOtp: {
@@ -137,6 +138,12 @@ export default function AuthApp() {
     event.preventDefault();
     setError("");
     setMessage("");
+    if (mode === "sign-up" && isDisposableEmail(email)) {
+      setError(
+        "Please use a non-temporary email address to create your account.",
+      );
+      return;
+    }
     setSubmitting(true);
     try {
       const result =

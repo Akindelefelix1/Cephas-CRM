@@ -57,6 +57,7 @@ import {
 } from "./components/Shared";
 import { FeatureErrorBoundary } from "./components/FeatureErrorBoundary";
 import { csvCell } from "./utils/csv";
+import { splitSmsSenderId } from "./utils/smsSenderId";
 
 type ToastKind = "success" | "error" | "loading";
 type ToastNotice = { message: string; kind: ToastKind };
@@ -1138,15 +1139,13 @@ export function CRMApp({
         scheduleFailure =
           result.lastError || "Zoho Campaigns could not schedule the campaign";
     } else if (channel === "SMS") {
-      const match = message.match(/\n\nSender ID: ([A-Za-z0-9]{3,11})$/);
-      const body = message
-        .replace(/\n\nSender ID: [A-Za-z0-9]{3,11}$/, "")
-        .trim();
+      const parsedMessage = splitSmsSenderId(message);
+      const body = parsedMessage.message.trim();
       const input = {
         name,
         channel: "SMS" as const,
         objective,
-        subject: senderId || match?.[1] || "",
+        subject: senderId.trim() || parsedMessage.senderId,
         blocks: [{ id: "sms-message", type: "text" as const, content: body }],
         includedAudiences: targeting?.includedAudiences ?? [],
         excludedAudiences: targeting?.excludedAudiences ?? [],
@@ -1354,8 +1353,9 @@ export function CRMApp({
       body = content.join("\n\n");
     }
     if (campaign.channel === "SMS") {
-      subject = body.match(/\n\nSender ID: ([A-Za-z0-9]{3,11})$/)?.[1] ?? "";
-      body = body.replace(/\n\nSender ID: [A-Za-z0-9]{3,11}$/, "");
+      const parsedMessage = splitSmsSenderId(body);
+      subject = parsedMessage.senderId;
+      body = parsedMessage.message;
     }
     body = body.replace(/\n\nAttachments: [\s\S]*$/, "");
     setCampaignTemplateSeed({
@@ -1390,20 +1390,16 @@ export function CRMApp({
   };
   const editCampaign = (campaign: Campaign) => {
     if (!campaign.id || campaign.status !== "Draft") return;
+    const parsedSms = splitSmsSenderId(campaign.message ?? "");
     const subject =
       campaign.channel === "Email"
         ? (campaign.message?.match(/^Subject: ([^\n]*)/)?.[1] ?? "")
         : campaign.channel === "SMS"
-          ? (campaign.message?.match(
-              /\n\nSender ID: ([A-Za-z0-9]{3,11})$/,
-            )?.[1] ?? "")
+          ? parsedSms.senderId
           : "";
     const body =
       campaign.channel === "SMS"
-        ? (campaign.message ?? "").replace(
-            /\n\nSender ID: [A-Za-z0-9]{3,11}$/,
-            "",
-          )
+        ? parsedSms.message
         : "";
     setCampaignTemplateSeed({
       name: campaign.name,

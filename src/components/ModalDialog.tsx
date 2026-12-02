@@ -25,6 +25,7 @@ import type {
   TemplateDraft,
 } from "../models";
 import { getSmsEstimate, serializeEmailBlocks } from "../utils/campaignContent";
+import { isValidSmsSenderId } from "../utils/smsSenderId";
 
 export function ModalDialog({
   kind,
@@ -525,9 +526,9 @@ export function ModalDialog({
           return;
         }
       }
-      if (kind === "sms" && !/^[A-Za-z0-9]{3,11}$/.test(senderId)) {
+      if (kind === "sms" && !isValidSmsSenderId(senderId)) {
         setValidation(
-          "Enter your approved sender ID (3–11 letters or numbers).",
+          "Enter your approved sender ID (3–11 characters; letters, numbers, and spaces are allowed).",
         );
         return;
       }
@@ -709,9 +710,9 @@ export function ModalDialog({
       if (
         templateChannel === "SMS" &&
         senderId.trim() &&
-        !/^[A-Za-z0-9]{3,11}$/.test(senderId.trim())
+        !isValidSmsSenderId(senderId)
       ) {
-        setValidation("Use a 3 to 11 character alphanumeric SMS sender ID.");
+        setValidation("Use a 3 to 11 character SMS sender ID with letters, numbers, and spaces.");
         return;
       }
       if (!message.trim()) {
@@ -1608,7 +1609,7 @@ export function ModalDialog({
                           maxLength={11}
                           placeholder="CEPHAS"
                         />
-                        <small>Enter an active 3 to 11 character sender ID registered with Termii.</small>
+                        <small>Enter the active 3 to 11 character sender ID registered with Termii. Spaces are allowed.</small>
                       </label>
                       {smsConfigured === false && (
                         <p className="validation-message" role="status">
