@@ -76,6 +76,7 @@ export function ModalDialog({
       sender: string;
       mergeInfo: Record<string, string>;
     },
+    sendNow?: boolean,
   ) => Promise<void>;
   saveAudience: (
     name: string,
@@ -363,7 +364,7 @@ export function ModalDialog({
     commitEmailBlocks(next);
     setDraggedBlockId(null);
   };
-  const submit = async () => {
+  const submit = async (sendNow = false) => {
     if (saving) return;
     if (kind === "add" || kind === "edit-contact") {
       const name = `${firstName.trim()} ${lastName.trim()}`.trim();
@@ -581,6 +582,14 @@ export function ModalDialog({
         setValidation("Choose at least one audience before scheduling.");
         return;
       }
+      if (sendNow && scheduleAt) {
+        setValidation("Clear the scheduled time before sending this campaign now.");
+        return;
+      }
+      if (sendNow && !audiences.length) {
+        setValidation("Choose at least one audience before sending.");
+        return;
+      }
       setSaving(true);
       notify(
         `${campaignEditId ? "Saving changes to" : scheduleAt ? "Scheduling" : "Saving"} campaign ${campaignName.trim()}...`,
@@ -613,6 +622,7 @@ export function ModalDialog({
                 mergeInfo: whatsappMergeInfo,
               }
             : undefined,
+          sendNow,
         );
       } catch (error) {
         notify(
@@ -2068,7 +2078,9 @@ export function ModalDialog({
             Cancel
           </button>
           <button
-            className="btn primary"
+            className={
+              ["email", "sms"].includes(kind) ? "btn secondary" : "btn primary"
+            }
             disabled={saving}
             onClick={() => void submit()}
           >
@@ -2076,7 +2088,9 @@ export function ModalDialog({
             {saving
               ? kind === "import"
                 ? "Importing contacts..."
-                : kind === "segment" || kind === "edit-audience"
+                : ["email", "sms"].includes(kind)
+                  ? "Saving campaign..."
+                  : kind === "segment" || kind === "edit-audience"
                   ? "Saving audience..."
                   : "Saving contact..."
               : kind === "add"
@@ -2091,11 +2105,20 @@ export function ModalDialog({
                       ? initialTemplate?.id
                         ? "Save changes"
                         : "Save template"
-                      : scheduleAt
+              : scheduleAt
                         ? "Schedule campaign"
-                        : "Save as draft"}{" "}
+                : "Save as draft"}{" "}
             <ArrowUpRight size={15} />
           </button>
+          {["email", "sms"].includes(kind) && (
+            <button
+              className="btn primary"
+              disabled={saving || Boolean(scheduleAt)}
+              onClick={() => void submit(true)}
+            >
+              {saving ? "Working..." : "Send now"} <ArrowUpRight size={15} />
+            </button>
+          )}
         </div>
       </div>
     </div>

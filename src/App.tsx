@@ -1100,6 +1100,7 @@ export function CRMApp({
       sender: string;
       mergeInfo: Record<string, string>;
     },
+    sendNow = false,
   ) => {
     notify(
       campaignId
@@ -1111,6 +1112,9 @@ export function CRMApp({
     );
     let saved: Campaign;
     let scheduleFailure = "";
+    let sendFailure = "";
+    let sentCount = 0;
+    let failedCount = 0;
     if (channel === "Email") {
       const subjectMatch = message.match(/^Subject: ([^\n]*)\n\n/);
       const input = {
@@ -1192,17 +1196,39 @@ export function CRMApp({
         ...targeting,
       };
     }
+    if (sendNow) {
+      if (!saved.id)
+        throw new Error("Campaign was saved but has no CRM record to send.");
+      try {
+        const result = await crmApi.sendCampaign(saved.id);
+        sentCount = result.delivery.sent;
+        failedCount = result.delivery.failed;
+        saved = campaignFromApi(result);
+        recordAudit(
+          channel === "SMS" ? "Sent SMS campaign" : "Sent email campaign",
+          `${name} · ${result.delivery.sent} recipients · ${result.delivery.failed} errors`,
+          "Campaign send",
+        );
+      } catch (error) {
+        sendFailure = error instanceof Error ? error.message : "Campaign send failed";
+        const latest = (await crmApi.listCampaigns().catch(() => []))
+          .find((campaign) => campaign.id === saved.id);
+        if (latest) saved = campaignFromApi(latest);
+      }
+    }
     setCampaignRecords((current) =>
       campaignId
         ? current.map((item) => (item.id === campaignId ? saved : item))
         : [saved, ...current],
     );
     recordAudit(
-      campaignId
-        ? `Updated ${channel} campaign`
-        : status === "Scheduled"
-          ? "Scheduled campaign"
-          : "Created campaign draft",
+      sendNow && !sendFailure && !failedCount
+        ? `Sent ${channel} campaign`
+        : campaignId
+          ? `Updated ${channel} campaign`
+          : status === "Scheduled"
+            ? "Scheduled campaign"
+            : "Created campaign draft",
       `${name} · ${channel}`,
       status === "Scheduled" ? "Campaign schedule" : "Campaign draft",
     );
@@ -1213,12 +1239,16 @@ export function CRMApp({
     notify(
       scheduleFailure
         ? `${name} saved as a draft. Scheduling failed: ${scheduleFailure}`
-        : campaignId
-          ? `${channel} campaign changes saved`
-          : status === "Scheduled"
-            ? `${channel} campaign saved and scheduled with Zoho Campaigns`
-            : `${channel} campaign draft saved`,
-      scheduleFailure ? "error" : "success",
+        : sendNow
+          ? sendFailure
+            ? `${name} was saved, but could not be sent: ${sendFailure}`
+            : `${name}: ${sentCount} recipients sent${failedCount ? `, ${failedCount} failed` : ""}`
+          : campaignId
+            ? `${channel} campaign changes saved`
+            : status === "Scheduled"
+              ? `${channel} campaign saved and scheduled with Zoho Campaigns`
+              : `${channel} campaign draft saved`,
+      scheduleFailure || sendFailure || failedCount ? "error" : "success",
     );
   };
   const updateCampaignRecord = (updated: ApiCampaign) => {
