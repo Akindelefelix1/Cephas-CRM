@@ -202,7 +202,36 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return response.json() as Promise<T>;
 }
 
+async function uploadCampaignImage(file: File): Promise<{ url: string }> {
+  const token = await getAuthToken();
+  if (!token) throw new Error("Please sign in again to continue.");
+  const activeWorkspaceId = getActiveWorkspaceId();
+  const body = new FormData();
+  body.append("file", file);
+  const response = await fetch(`${API_BASE_URL}/api/files/campaign-images`, {
+    method: "POST",
+    body,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      ...(activeWorkspaceId ? { "X-Workspace-ID": activeWorkspaceId } : {}),
+    },
+  });
+  if (!response.ok) {
+    const detail = await response.text().catch(() => "");
+    let message = detail;
+    try {
+      const parsed = JSON.parse(detail) as { message?: unknown };
+      if (Array.isArray(parsed.message)) message = parsed.message.join(" ");
+      else if (typeof parsed.message === "string") message = parsed.message;
+    } catch { /* Keep plain-text API errors readable. */ }
+    throw new Error(message || `Image upload failed (${response.status})`);
+  }
+  const uploaded = await response.json() as { id: string };
+  return { url: `${API_BASE_URL}/api/files/public/${encodeURIComponent(uploaded.id)}` };
+}
+
 export const crmApi = {
+  uploadCampaignImage,
   getTeamContext: () => request<ApiTeamContext>("/team/context"),
   getTeam: () => request<ApiTeam>("/team"),
   inviteTeamMember: (input: { email: string; role: Exclude<TeamRole, "super_admin">; permissions: TeamPermission[] }) =>

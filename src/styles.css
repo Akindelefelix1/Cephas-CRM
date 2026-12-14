@@ -5637,6 +5637,10 @@ tbody tr:hover {
   width: 100%;
   resize: vertical;
 }
+.email-image-fields {
+  display: grid;
+  gap: 12px;
+}
 .email-image-picker {
   display: grid;
   grid-template-columns: 20px minmax(0, 1fr);

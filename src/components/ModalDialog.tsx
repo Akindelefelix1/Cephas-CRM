@@ -136,6 +136,7 @@ export function ModalDialog({
       ]),
     ]),
     [draggedBlockId, setDraggedBlockId] = useState<string | null>(null),
+    [uploadingImageBlockId, setUploadingImageBlockId] = useState<string | null>(null),
     [campaignName, setCampaignName] = useState(
       initialAudienceRecord?.name ??
         (initialTemplate ? `${initialTemplate.name} campaign` : ""),
@@ -342,6 +343,27 @@ export function ModalDialog({
         block.id === id ? { ...block, ...updates } : block,
       ),
     );
+  const uploadEmailImage = async (blockId: string, image?: File) => {
+    if (!image) return;
+    if (!["image/jpeg", "image/png", "image/gif", "image/webp"].includes(image.type)) {
+      notify("Choose a PNG, JPEG, GIF, or WebP image.", "error");
+      return;
+    }
+    if (image.size > 20 * 1024 * 1024) {
+      notify("Images must be 20 MB or smaller.", "error");
+      return;
+    }
+    setUploadingImageBlockId(blockId);
+    try {
+      const uploaded = await crmApi.uploadCampaignImage(image);
+      updateEmailBlock(blockId, { content: uploaded.url });
+      notify("Image uploaded and added to the email.", "success");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Image upload failed.", "error");
+    } finally {
+      setUploadingImageBlockId(null);
+    }
+  };
   const removeEmailBlock = (id: string) =>
     commitEmailBlocks(emailBlocks.filter((block) => block.id !== id));
   const shiftEmailBlock = (id: string, offset: -1 | 1) => {
@@ -1763,23 +1785,36 @@ export function ModalDialog({
                               />
                             )}
                             {block.type === "image" && (
-                              <label className="form-label">
-                                Public image URL
-                                <input
-                                  type="url"
-                                  value={block.content}
-                                  placeholder="https://example.com/image.png"
-                                  onChange={(event) =>
-                                    updateEmailBlock(block.id, {
-                                      content: event.target.value,
-                                    })
-                                  }
-                                />
-                                <small>
-                                  The image must be publicly reachable over
-                                  HTTPS so Zoho Campaigns can fetch it.
-                                </small>
-                              </label>
+                              <div className="email-image-fields">
+                                <label className="form-label">
+                                  Attach an image
+                                  <input
+                                    type="file"
+                                    accept="image/*"
+                                    disabled={uploadingImageBlockId === block.id}
+                                    onChange={(event) => {
+                                      void uploadEmailImage(block.id, event.target.files?.[0]);
+                                      event.currentTarget.value = "";
+                                    }}
+                                  />
+                                  <small>
+                                    {uploadingImageBlockId === block.id
+                                      ? "Uploading image…"
+                                      : "Upload an image (up to 20 MB), or use a public HTTPS URL below."}
+                                  </small>
+                                </label>
+                                <label className="form-label">
+                                  Public image URL
+                                  <input
+                                    type="url"
+                                    value={block.content}
+                                    placeholder="https://example.com/image.png"
+                                    onChange={(event) =>
+                                      updateEmailBlock(block.id, { content: event.target.value })
+                                    }
+                                  />
+                                </label>
+                              </div>
                             )}
                             {(block.type === "link" ||
                               block.type === "button") && (

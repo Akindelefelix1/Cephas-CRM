@@ -67,32 +67,6 @@ export type Campaign = {
 };
 export type AuditEvent = [string, string, string, string, string, string];
 export type FilterRule = { field: string; operator: string; value: string };
-export type TeamRole =
-  "Superadmin" | "Admin" | "Campaign Approver" | "Marketing Staff" | "Viewer";
-export type PermissionId =
-  | "contacts.view"
-  | "contacts.create"
-  | "contacts.edit"
-  | "contacts.delete"
-  | "contacts.export"
-  | "audiences.view"
-  | "audiences.manage"
-  | "campaigns.view"
-  | "campaigns.create"
-  | "campaigns.approve"
-  | "campaigns.send"
-  | "templates.manage"
-  | "reports.view"
-  | "reports.export"
-  | "categories.manage"
-  | "team.manage"
-  | "settings.manage";
-export type TeamUser = {
-  name: string;
-  email: string;
-  role: TeamRole;
-  permissions: PermissionId[];
-};
 export type TemplateDraft = {
   id?: string;
   isDefault?: boolean;

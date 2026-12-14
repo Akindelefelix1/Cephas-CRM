@@ -82,6 +82,8 @@ export default function AuthApp() {
           setEmail(data.user.email);
           setVerificationPending(true);
         } else if (data?.user) {
+          const hasInvitation = new URLSearchParams(window.location.search).has("invite");
+          if (!hasInvitation) setActiveWorkspaceId(null);
           void acceptPendingInvitation().then(() => {
             if (active) setUser({ name: data.user.name, email: data.user.email });
           }).catch((inviteError: unknown) => {

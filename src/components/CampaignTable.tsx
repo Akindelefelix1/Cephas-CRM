@@ -65,7 +65,7 @@ export function CampaignTable({
               },
             ]
           : []),
-      ...(onEdit && campaign.status === "Draft"
+      ...(onEdit && ["Draft", "Failed"].includes(campaign.status)
         ? [
             {
               label: "Edit",

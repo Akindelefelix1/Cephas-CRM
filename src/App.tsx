@@ -1389,7 +1389,7 @@ export function CRMApp({
     notify(`Duplicate draft ready to review: ${copyName}`);
   };
   const editCampaign = (campaign: Campaign) => {
-    if (!campaign.id || campaign.status !== "Draft") return;
+    if (!campaign.id || !["Draft", "Failed"].includes(campaign.status)) return;
     const parsedSms = splitSmsSenderId(campaign.message ?? "");
     const subject =
       campaign.channel === "Email"
