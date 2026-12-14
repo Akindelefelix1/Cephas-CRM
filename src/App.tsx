@@ -2328,6 +2328,9 @@ export function CRMApp({
                 {item.name === "Contacts" && (
                   <span className="top-nav-count">{contacts.length}</span>
                 )}
+                {item.name === "Audiences" && (
+                  <span className="top-nav-count">{audienceDrafts.length}</span>
+                )}
               </button>
             ))}
           </nav>
@@ -2432,11 +2435,11 @@ export function CRMApp({
                       "Email sent",
                     )
                   }
-                  onSmsSent={() =>
+                  onSmsSent={(messageId) =>
                     recordAudit(
-                      "Sent a personal SMS",
-                      `${activeContact.name} · ${activeContact.phone}`,
-                      "SMS sent",
+                      "Submitted a personal SMS to Termii",
+                      `${activeContact.name} · ${activeContact.phone} · Provider receipt ${messageId}`,
+                      "SMS submission",
                     )
                   }
                   onEdit={() => {

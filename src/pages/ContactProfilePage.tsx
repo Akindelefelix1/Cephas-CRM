@@ -36,7 +36,7 @@ export function ContactProfile({
   onBack: () => void;
   notify: (message: string, kind?: "success" | "error" | "loading") => void;
   onEmailSent: () => void;
-  onSmsSent: () => void;
+  onSmsSent: (messageId: string) => void;
   onEdit: () => void;
   onDelete: () => void;
   onStartCampaign: () => void;
@@ -49,7 +49,9 @@ export function ContactProfile({
   const [emailSending, setEmailSending] = useState(false);
   const [emailError, setEmailError] = useState("");
   const [smsComposerOpen, setSmsComposerOpen] = useState(false);
-  const [smsBody, setSmsBody] = useState("Hi {{first_name}}, I wanted to follow up with you.");
+  const [smsBody, setSmsBody] = useState(
+    "Hi {{first_name}}, I wanted to follow up with you.",
+  );
   const [smsSending, setSmsSending] = useState(false);
   const [smsError, setSmsError] = useState("");
   const personalize = (template: string) => {
@@ -71,6 +73,8 @@ export function ContactProfile({
           : match,
     );
   };
+  const personalizedSms = personalize(smsBody);
+  const hasUnknownSmsMergeField = /\{\{\s*[^}]+\s*\}\}/.test(personalizedSms);
   const sendPersonalEmail = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!contact.id) {
@@ -105,22 +109,45 @@ export function ContactProfile({
   };
   const sendPersonalSms = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!contact.id) { setSmsError("This contact is not linked to a saved CRM record."); return; }
-    if (!contact.phone) { setSmsError("Add a phone number to this contact before sending SMS."); return; }
-    if (contact.smsStatus !== "Subscribed") { setSmsError("SMS consent is not subscribed. Update the contact’s SMS consent before sending."); return; }
+    if (!contact.id) {
+      setSmsError("This contact is not linked to a saved CRM record.");
+      return;
+    }
+    if (!contact.phone) {
+      setSmsError("Add a phone number to this contact before sending SMS.");
+      return;
+    }
+    if (contact.smsStatus !== "Subscribed") {
+      setSmsError(
+        "SMS consent is not subscribed. Update the contact’s SMS consent before sending.",
+      );
+      return;
+    }
+    if (hasUnknownSmsMergeField) {
+      setSmsError(
+        "Remove unsupported merge fields or replace them with a supported contact field.",
+      );
+      return;
+    }
+    if (!personalizedSms.trim() || personalizedSms.length > 1600) {
+      setSmsError("The personalized SMS must contain 1 to 1,600 characters.");
+      return;
+    }
     setSmsSending(true);
     setSmsError("");
     notify(`Sending SMS to ${contact.phone}...`, "loading");
     try {
-      await crmApi.sendContactSms(contact.id, personalize(smsBody));
-      onSmsSent();
+      const result = await crmApi.sendContactSms(contact.id, personalizedSms);
+      onSmsSent(result.messageId);
       setSmsComposerOpen(false);
-      notify(`SMS sent to ${contact.phone}`);
+      notify(`SMS submitted to Termii for ${contact.phone}`);
     } catch (error) {
       const message = error instanceof Error ? error.message : "Could not send SMS";
       setSmsError(message);
       notify(`Could not send SMS: ${message}`, "error");
-    } finally { setSmsSending(false); }
+    } finally {
+      setSmsSending(false);
+    }
   };
   const consentCopy =
     contact.status === "Subscribed"
@@ -183,7 +210,14 @@ export function ContactProfile({
           >
             <Mail size={15} /> Email contact
           </button>
-          <button className="btn secondary profile-sms" type="button" onClick={() => { setSmsError(""); setSmsComposerOpen(true); }}>
+          <button
+            className="btn secondary profile-sms"
+            type="button"
+            onClick={() => {
+              setSmsError("");
+              setSmsComposerOpen(true);
+            }}
+          >
             <MessageCircle size={15} /> Text contact
           </button>
         </div>
@@ -471,18 +505,115 @@ export function ContactProfile({
         </div>
       )}
       {smsComposerOpen && (
-        <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !smsSending) setSmsComposerOpen(false); }}>
-          <form className="modal contact-email-modal" role="dialog" aria-modal="true" aria-labelledby="contact-sms-title" onSubmit={sendPersonalSms} onMouseDown={(event) => event.stopPropagation()}>
-            <div className="modal-head"><div><small className="modal-eyebrow">PERSONAL SMS</small><h2 id="contact-sms-title">Send a text to {contact.name}</h2></div><button className="icon-btn" type="button" aria-label="Close SMS composer" disabled={smsSending} onClick={() => setSmsComposerOpen(false)}><X size={17} /></button></div>
-            <div className="modal-fields">
-              <div className="email-recipient-lock"><span>To</span><b>{contact.phone || "No phone number"}</b><small>Recipient is locked to this contact.</small></div>
-              {contact.smsStatus !== "Subscribed" && <p className="email-send-warning" role="alert">This contact is {contact.smsStatus?.toLowerCase() ?? "pending"} for SMS. Update SMS consent before sending.</p>}
-              <label className="form-label">Message<textarea className="contact-email-body" value={smsBody} onChange={(event) => setSmsBody(event.target.value)} maxLength={1600} required /></label>
-              <p className="personalization-hint">Personalize with <code>{"{{first_name}}"}</code>, <code>{"{{last_name}}"}</code>, <code>{"{{name}}"}</code>, <code>{"{{organization}}"}</code>, or <code>{"{{location}}"}</code>. {smsBody.length}/1,600 characters.</p>
-              <div className="personalization-preview"><b>Preview for {contact.name}</b><p>{personalize(smsBody) || "Your message preview will appear here."}</p></div>
-              {smsError && <p className="validation-message" role="alert">{smsError}</p>}
+        <div
+          className="modal-backdrop"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !smsSending)
+              setSmsComposerOpen(false);
+          }}
+        >
+          <form
+            className="modal contact-email-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="contact-sms-title"
+            onSubmit={sendPersonalSms}
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            <div className="modal-head">
+              <div>
+                <small className="modal-eyebrow">PERSONAL SMS</small>
+                <h2 id="contact-sms-title">Send a text to {contact.name}</h2>
+              </div>
+              <button
+                className="icon-btn"
+                type="button"
+                aria-label="Close SMS composer"
+                disabled={smsSending}
+                onClick={() => setSmsComposerOpen(false)}
+              >
+                <X size={17} />
+              </button>
             </div>
-            <div className="modal-foot"><button className="btn secondary" type="button" disabled={smsSending} onClick={() => setSmsComposerOpen(false)}>Cancel</button><button className="btn primary" type="submit" disabled={smsSending || !contact.id || !contact.phone || contact.smsStatus !== "Subscribed" || !smsBody.trim()}>{smsSending ? <LoaderCircle size={15} className="auth-spinner" /> : <Send size={15} />}{smsSending ? "Sending..." : "Send SMS"}</button></div>
+            <div className="modal-fields">
+              <div className="email-recipient-lock">
+                <span>To</span>
+                <b>{contact.phone || "No phone number"}</b>
+                <small>Recipient is locked to this contact.</small>
+              </div>
+              {contact.smsStatus !== "Subscribed" && (
+                <p className="email-send-warning" role="alert">
+                  This contact is {contact.smsStatus?.toLowerCase() ?? "pending"} for SMS.
+                  Update SMS consent before sending.
+                </p>
+              )}
+              <label className="form-label">
+                Message
+                <textarea
+                  className="contact-email-body"
+                  value={smsBody}
+                  onChange={(event) => setSmsBody(event.target.value)}
+                  maxLength={1600}
+                  required
+                />
+              </label>
+              <p className="personalization-hint">
+                Personalize with <code>{"{{first_name}}"}</code>,{" "}
+                <code>{"{{last_name}}"}</code>, <code>{"{{name}}"}</code>,{" "}
+                <code>{"{{full_name}}"}</code>, <code>{"{{email}}"}</code>,{" "}
+                <code>{"{{organization}}"}</code>, or <code>{"{{location}}"}</code>.{" "}
+                {personalizedSms.length}/1,600 outgoing characters.
+              </p>
+              {hasUnknownSmsMergeField && (
+                <p className="email-send-warning" role="alert">
+                  The message contains an unsupported merge field. Use one of the fields listed above.
+                </p>
+              )}
+              {personalizedSms.length > 1600 && (
+                <p className="email-send-warning" role="alert">
+                  Personalized text is over 1,600 characters. Shorten it before sending.
+                </p>
+              )}
+              <div className="personalization-preview">
+                <b>Preview for {contact.name}</b>
+                <p>{personalizedSms || "Your message preview will appear here."}</p>
+              </div>
+              {smsError && (
+                <p className="validation-message" role="alert">
+                  {smsError}
+                </p>
+              )}
+            </div>
+            <div className="modal-foot">
+              <button
+                className="btn secondary"
+                type="button"
+                disabled={smsSending}
+                onClick={() => setSmsComposerOpen(false)}
+              >
+                Cancel
+              </button>
+              <button
+                className="btn primary"
+                type="submit"
+                disabled={
+                  smsSending ||
+                  !contact.id ||
+                  !contact.phone ||
+                  contact.smsStatus !== "Subscribed" ||
+                  !personalizedSms.trim() ||
+                  personalizedSms.length > 1600 ||
+                  hasUnknownSmsMergeField
+                }
+              >
+                {smsSending ? (
+                  <LoaderCircle size={15} className="auth-spinner" />
+                ) : (
+                  <Send size={15} />
+                )}
+                {smsSending ? "Sending..." : "Send SMS"}
+              </button>
+            </div>
           </form>
         </div>
       )}

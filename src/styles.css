@@ -1453,8 +1453,14 @@ tbody tr:hover {
   align-items: center;
   gap: 5px;
 }
-.profile-email {
+.profile-message-actions {
   flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.profile-email,
+.profile-sms {
   text-decoration: none;
 }
 .contact-email-modal {
@@ -5209,7 +5215,7 @@ tbody tr:hover {
     border-left: 0;
     justify-items: start;
   }
-  .profile-email {
+  .profile-message-actions {
     margin-left: 77px;
   }
 }
@@ -5242,7 +5248,7 @@ tbody tr:hover {
   .contact-hero-meta {
     gap: 7px 10px;
   }
-  .profile-email {
+  .profile-message-actions {
     margin-left: 60px;
   }
   .profile-details-grid {
