@@ -4,7 +4,15 @@ A responsive, TypeScript-first React UI based on the Cephas CRM software require
 
 ## Run locally
 
+PS C:\Users\akind\Desktop\CRM PROJECT\CRM-BE> 
+access the BE from herefoor all end to end wiring
+
 audit the recent implementation for any gap, error and inconsistency and fix  them neatly
+
+Audit the last implementationand check for any gap, error or inconsistency and fix them neatly
+
+audit all the today's implementation for any gap, error or inconistency with the existing features and the newly implementated features and fix them neatly to be production ready
+
 
 ```sh
 npm install

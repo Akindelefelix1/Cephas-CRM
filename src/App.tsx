@@ -1920,8 +1920,8 @@ export function CRMApp({
         Interests: (interests ?? []).join(", "),
         Tags: (tags ?? []).join(", "),
         Consent_Status: status,
-        SMS_Consent_Status: smsStatus ?? "Pending",
-        WhatsApp_Consent_Status: whatsappStatus ?? "Pending",
+        SMS_Consent_Status: smsStatus ?? "Subscribed",
+        WhatsApp_Consent_Status: whatsappStatus ?? "Subscribed",
       }),
     );
     const workbook = XLSX.utils.book_new();
@@ -2065,7 +2065,7 @@ export function CRMApp({
               ? "Subscribed"
               : consentValue === "unsubscribed" || consentValue === "opted_out"
                 ? "Unsubscribed"
-                : "Pending";
+                : "Subscribed";
           const smsConsentValue =
             smsConsentAt >= 0 ? values[smsConsentAt]?.toLowerCase() : "";
           const smsStatus: Contact["status"] =
@@ -2076,7 +2076,7 @@ export function CRMApp({
               : smsConsentValue === "unsubscribed" ||
                   smsConsentValue === "opted_out"
                 ? "Unsubscribed"
-                : "Pending";
+                : "Subscribed";
           const whatsappConsentValue =
             whatsappConsentAt >= 0
               ? values[whatsappConsentAt]?.toLowerCase()
@@ -2089,7 +2089,7 @@ export function CRMApp({
               : whatsappConsentValue === "unsubscribed" ||
                   whatsappConsentValue === "opted_out"
                 ? "Unsubscribed"
-                : "Pending";
+                : "Subscribed";
           return [
             {
               name,

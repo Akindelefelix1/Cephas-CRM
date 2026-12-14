@@ -113,15 +113,17 @@ export function ModalDialog({
     ),
     [tagsText, setTagsText] = useState(initialContact?.tags?.join(", ") ?? ""),
     [contactStatus, setContactStatus] = useState<Contact["status"]>(
-      initialContact?.status ?? "Pending",
+      initialContact?.status ?? "Subscribed",
     ),
     [smsStatus, setSmsStatus] = useState<Contact["status"]>(
-      initialContact?.smsStatus ?? "Pending",
+      initialContact?.smsStatus ?? "Subscribed",
     ),
     [whatsappStatus, setWhatsappStatus] = useState<Contact["status"]>(
-      initialContact?.whatsappStatus ?? "Pending",
+      initialContact?.whatsappStatus ?? "Subscribed",
     ),
-    [consent, setConsent] = useState(initialContact?.status === "Subscribed"),
+    [consent, setConsent] = useState(
+      initialContact ? initialContact.status === "Subscribed" : true,
+    ),
     [file, setFile] = useState<File | null>(null),
     [message, setMessage] = useState(""),
     [emailBlocks, setEmailBlocks] = useState<EmailBlock[]>([
@@ -1047,7 +1049,7 @@ export function ModalDialog({
             <p className="modal-note">
               <ShieldCheck size={15} /> Email is required; invalid email or
               phone numbers and duplicate emails or phones are skipped. Both
-              consent columns default to Pending unless their own consent status
+              Consent defaults to subscribed for all channels unless a status
               is explicitly supplied.
             </p>
           </div>
