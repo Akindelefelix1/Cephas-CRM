@@ -58,6 +58,7 @@ export type Campaign = {
   emailBlocks?: EmailBlock[];
   attachments?: string[];
   includedAudiences?: string[];
+  includedContactIds?: string[];
   excludedAudiences?: string[];
   excludedContacts?: string[];
   lastError?: string | null;
@@ -137,7 +138,13 @@ export const campaignFromApi = (row: ApiCampaign): Campaign => {
     id: row.id,
     name: row.name,
     channel: row.channel,
-    audience: row.includedAudiences.join(", ") || "Not selected",
+    audience:
+      [
+        ...row.includedAudiences,
+        ...(row.includedContactIds?.length
+          ? [`${row.includedContactIds.length} direct contact${row.includedContactIds.length === 1 ? "" : "s"}`]
+          : []),
+      ].join(", ") || "Not selected",
     status: row.status,
     reach: String(row.recipientCount || "-"),
     engagement: "-",
@@ -155,6 +162,7 @@ export const campaignFromApi = (row: ApiCampaign): Campaign => {
     emailBlocks,
     attachments: row.attachmentNames,
     includedAudiences: row.includedAudiences,
+    includedContactIds: row.includedContactIds ?? [],
     excludedAudiences: row.excludedAudiences,
     excludedContacts: row.excludedContacts,
     lastError: row.lastError,

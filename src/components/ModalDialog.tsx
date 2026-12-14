@@ -42,6 +42,7 @@ export function ModalDialog({
   recordAudit,
   notify,
   initialAudience,
+  initialContactIds,
   initialAudienceRecord,
   audienceOptions,
   initialTemplate,
@@ -67,6 +68,7 @@ export function ModalDialog({
     attachments?: string[],
     targeting?: {
       includedAudiences: string[];
+      includedContactIds: string[];
       excludedAudiences: string[];
       excludedContacts: string[];
     },
@@ -95,6 +97,7 @@ export function ModalDialog({
   recordAudit: (activity: string, details: string, eventType: string) => void;
   notify: (s: string, kind?: "success" | "error" | "loading") => void;
   initialAudience: string;
+  initialContactIds: string[];
   audienceOptions: { name: string; detail: string }[];
   initialTemplate: TemplateDraft | null;
 }) {
@@ -152,6 +155,9 @@ export function ModalDialog({
         .filter(Boolean),
     ),
     [audiencePickerOpen, setAudiencePickerOpen] = useState(false),
+    [contactPickerOpen, setContactPickerOpen] = useState(false),
+    [directContactIds, setDirectContactIds] = useState<string[]>(initialContactIds),
+    [contactSearch, setContactSearch] = useState(""),
     [audienceSearch, setAudienceSearch] = useState(""),
     [scheduleAt, setScheduleAt] = useState(""),
     [previewOpen, setPreviewOpen] = useState(false),
@@ -603,16 +609,17 @@ export function ModalDialog({
         );
         return;
       }
-      if (scheduleAt && !audiences.length) {
-        setValidation("Choose at least one audience before scheduling.");
+      const hasRecipients = audiences.length > 0 || (kind === "email" && directContactIds.length > 0);
+      if (scheduleAt && !hasRecipients) {
+        setValidation("Choose at least one audience or email contact before scheduling.");
         return;
       }
       if (sendNow && scheduleAt) {
         setValidation("Clear the scheduled time before sending this campaign now.");
         return;
       }
-      if (sendNow && !audiences.length) {
-        setValidation("Choose at least one audience before sending.");
+      if (sendNow && !hasRecipients) {
+        setValidation("Choose at least one audience or email contact before sending.");
         return;
       }
       setSaving(true);
@@ -635,6 +642,7 @@ export function ModalDialog({
           kind === "email" ? attachmentNames : undefined,
           {
             includedAudiences: audiences,
+            includedContactIds: kind === "email" ? directContactIds : [],
             excludedAudiences,
             excludedContacts: excludedEmails,
           },
@@ -1032,7 +1040,7 @@ export function ModalDialog({
               <ShieldCheck size={15} />{" "}
               {kind === "edit-contact"
                 ? "Unsubscribed contacts are suppressed from campaign targeting. Keep a clear record of each consent change."
-                : "Email, SMS, and WhatsApp consent are tracked separately. Imported lists do not grant consent."}
+                : "Email, SMS, and WhatsApp statuses are independent. Missing statuses default to Subscribed; set each status to match the contact’s permission before sending."}
             </p>
           </div>
         ) : kind === "import" ? (
@@ -1428,7 +1436,7 @@ export function ModalDialog({
                     />
                   </label>
                   <label className="form-label">
-                    Target audience
+                    Target audience or contacts
                     <div className="audience-picker">
                       <button
                         type="button"
@@ -1534,6 +1542,26 @@ export function ModalDialog({
                       )}
                     </div>
                   </label>
+                  {kind === "email" && (
+                    <details className="campaign-exclusions" open={contactPickerOpen} onToggle={(event) => setContactPickerOpen(event.currentTarget.open)}>
+                      <summary>
+                        Send directly to contacts <small>{directContactIds.length ? `${directContactIds.length} selected` : "Optional"}</small>
+                      </summary>
+                      <div className="audience-picker-search">
+                        <Search size={14} />
+                        <input value={contactSearch} onChange={(event) => setContactSearch(event.target.value)} placeholder="Search contacts by name or email" aria-label="Search contacts" />
+                      </div>
+                      <div className="campaign-exclusion-list">
+                        {contacts.filter((contact) => contact.id && `${contact.name} ${contact.email}`.toLowerCase().includes(contactSearch.toLowerCase())).map((contact) => (
+                          <label key={contact.id}>
+                          <input type="checkbox" checked={directContactIds.includes(contact.id!)} disabled={contact.status !== "Subscribed"} onChange={(event) => setDirectContactIds((current) => event.target.checked ? Array.from(new Set([...current, contact.id!])) : current.filter((id) => id !== contact.id))} />
+                            <span><b>{contact.name}</b><small>{contact.email} · Email {contact.status.toLowerCase()}</small></span>
+                          </label>
+                        ))}
+                      </div>
+                      <p className="modal-note">Only contacts subscribed to email will receive this campaign. You can select one contact or several, including contacts imported moments ago.</p>
+                    </details>
+                  )}
                   <details className="campaign-exclusions">
                     <summary>
                       Exclude audience groups{" "}

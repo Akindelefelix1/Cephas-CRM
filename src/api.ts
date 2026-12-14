@@ -92,6 +92,7 @@ export type ApiCampaign = {
         url?: string;
       }[];
   includedAudiences: string[];
+  includedContactIds: string[];
   excludedAudiences: string[];
   excludedContacts: string[];
   attachmentNames: string[];
@@ -114,6 +115,7 @@ export type ApiCampaignInput = {
   subject: string;
   blocks: ApiCampaign["blocks"];
   includedAudiences: string[];
+  includedContactIds: string[];
   excludedAudiences: string[];
   excludedContacts: string[];
   attachments: string[];
@@ -293,6 +295,11 @@ export const crmApi = {
     request<{ sent: boolean; to: string }>(
       `/contacts/${encodeURIComponent(id)}/email`,
       { method: "POST", body: JSON.stringify(email) },
+    ),
+  sendContactSms: (id: string, message: string) =>
+    request<{ sent: number; recipient: string; messageId: string; status: string }>(
+      `/contacts/${encodeURIComponent(id)}/sms`,
+      { method: "POST", body: JSON.stringify({ message }) },
     ),
   mergeContact: (
     targetId: string,

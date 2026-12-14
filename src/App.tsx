@@ -286,6 +286,7 @@ export function CRMApp({
     ),
     [segmentSeedContacts, setSegmentSeedContacts] = useState<Contact[]>([]),
     [campaignAudienceSeed, setCampaignAudienceSeed] = useState(""),
+    [campaignContactIdsSeed, setCampaignContactIdsSeed] = useState<string[]>([]),
     [auditEvents, setAuditEvents] = useState<AuditEvent[]>([]),
     [auditReloadKey, setAuditReloadKey] = useState(0),
     [query, setQuery] = useState(""),
@@ -1091,6 +1092,7 @@ export function CRMApp({
     attachments?: string[],
     targeting?: {
       includedAudiences: string[];
+      includedContactIds: string[];
       excludedAudiences: string[];
       excludedContacts: string[];
     },
@@ -1124,6 +1126,7 @@ export function CRMApp({
         subject: subjectMatch?.[1] ?? "",
         blocks: emailBlocks ?? [],
         includedAudiences: targeting?.includedAudiences ?? [],
+        includedContactIds: targeting?.includedContactIds ?? [],
         excludedAudiences: targeting?.excludedAudiences ?? [],
         excludedContacts: targeting?.excludedContacts ?? [],
         attachments: attachments ?? [],
@@ -1148,6 +1151,7 @@ export function CRMApp({
         subject: senderId.trim() || parsedMessage.senderId,
         blocks: [{ id: "sms-message", type: "text" as const, content: body }],
         includedAudiences: targeting?.includedAudiences ?? [],
+        includedContactIds: targeting?.includedContactIds ?? [],
         excludedAudiences: targeting?.excludedAudiences ?? [],
         excludedContacts: targeting?.excludedContacts ?? [],
         attachments: [],
@@ -1164,6 +1168,7 @@ export function CRMApp({
         subject: "",
         blocks: [],
         includedAudiences: targeting?.includedAudiences ?? [],
+        includedContactIds: targeting?.includedContactIds ?? [],
         excludedAudiences: targeting?.excludedAudiences ?? [],
         excludedContacts: targeting?.excludedContacts ?? [],
         attachments: [],
@@ -1233,6 +1238,7 @@ export function CRMApp({
     );
     setModal("");
     setCampaignAudienceSeed("");
+    setCampaignContactIdsSeed([]);
     setCampaignTemplateSeed(null);
     setCampaignEditId(null);
     notify(
@@ -1334,6 +1340,7 @@ export function CRMApp({
   };
   const duplicateCampaign = (campaign: Campaign) => {
     setCampaignEditId(null);
+    setCampaignContactIdsSeed(campaign.includedContactIds ?? []);
     const baseName = `${campaign.name} copy`;
     let copyName = baseName;
     let suffix = 2;
@@ -1378,6 +1385,7 @@ export function CRMApp({
         ? ""
         : campaign.audience.split(" · ")[0];
     setCampaignAudienceSeed(includedAudiences);
+    setCampaignContactIdsSeed(campaign.includedContactIds ?? []);
     setModal(
       campaign.channel === "Email"
         ? "email"
@@ -1416,6 +1424,7 @@ export function CRMApp({
       whatsappMergeInfo: campaign.whatsappMergeInfo,
     });
     setCampaignAudienceSeed(campaign.includedAudiences?.join(", ") ?? "");
+    setCampaignContactIdsSeed(campaign.includedContactIds ?? []);
     setCampaignEditId(campaign.id);
     setModal(
       campaign.channel === "Email"
@@ -1556,6 +1565,7 @@ export function CRMApp({
   };
   const openCampaignForAudience = (name: string) => {
     setCampaignAudienceSeed(name);
+    setCampaignContactIdsSeed([]);
     go("Email campaigns");
     setModal("email");
   };
@@ -2422,6 +2432,13 @@ export function CRMApp({
                       "Email sent",
                     )
                   }
+                  onSmsSent={() =>
+                    recordAudit(
+                      "Sent a personal SMS",
+                      `${activeContact.name} · ${activeContact.phone}`,
+                      "SMS sent",
+                    )
+                  }
                   onEdit={() => {
                     const key = activeContact.id || activeContact.email;
                     window.history.pushState(
@@ -2682,6 +2699,7 @@ export function CRMApp({
                 normalizeModalRoute();
                 setModal("");
                 setCampaignAudienceSeed("");
+                setCampaignContactIdsSeed([]);
                 setCampaignTemplateSeed(null);
                 setCampaignEditId(null);
                 setAudienceEditSeed(null);
@@ -2707,6 +2725,7 @@ export function CRMApp({
                 modal === "edit-audience" ? audienceEditSeed : null
               }
               initialAudience={campaignAudienceSeed}
+              initialContactIds={campaignContactIdsSeed}
               audienceOptions={[
                 ...audienceDrafts.map((audience) => ({
                   name: audience.name,
