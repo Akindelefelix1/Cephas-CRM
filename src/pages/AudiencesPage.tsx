@@ -28,6 +28,7 @@ export function AudienceProfile({
   onEdit,
   onDelete,
   onConvertToStatic,
+  onCreateContact,
   onAddMembers,
   onRemoveMember,
 }: {
@@ -38,6 +39,7 @@ export function AudienceProfile({
   onEdit: () => void;
   onDelete: () => Promise<void>;
   onConvertToStatic: () => Promise<void>;
+  onCreateContact: () => void;
   onAddMembers: (contactIds: string[]) => Promise<void>;
   onRemoveMember: (contactId: string) => Promise<void>;
 }) {
@@ -265,6 +267,19 @@ export function AudienceProfile({
           )}
           {addingMembers && audience.type === "Static group" && (
             <div className="audience-add-members">
+              <div className="audience-add-toolbar">
+                <p>Select existing contacts or create a new one.</p>
+                <button
+                  className="btn secondary"
+                  type="button"
+                  onClick={() => {
+                    setMemberSearch("");
+                    onCreateContact();
+                  }}
+                >
+                  <Plus size={14} /> New contact
+                </button>
+              </div>
               <div className="audience-member-search">
                 <Search size={15} />
                 <input

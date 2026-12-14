@@ -2575,6 +2575,7 @@ export function CRMApp({
                     onConvertToStatic={() =>
                       convertAudienceToStatic(activeAudience)
                     }
+                    onCreateContact={() => setModal("add")}
                     onAddMembers={(ids) =>
                       addMembersToAudience(activeAudience.id, ids)
                     }
