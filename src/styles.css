@@ -4030,6 +4030,65 @@ tbody tr:hover {
   display: grid;
   gap: 15px;
 }
+.team-access-panel,
+.team-roster,
+.team-invite-form {
+  display: grid;
+  gap: 14px;
+}
+.team-roster > h3 {
+  margin: 3px 0 0;
+  color: #37364c;
+  font: 700 14px Manrope, sans-serif;
+}
+.team-invite-form {
+  width: 100%;
+}
+.team-permission-grid {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid #eeedf3;
+  border-radius: 10px;
+  background: #fff;
+}
+.team-permission-row,
+.team-member-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.team-permission-row {
+  min-height: 34px;
+  border-bottom: 1px solid #f1f0f5;
+  color: #77768a;
+  font-size: 11px;
+}
+.team-permission-row:last-child {
+  border-bottom: 0;
+}
+.team-permission-row b {
+  flex: 1;
+  color: #444358;
+  font-size: 11px;
+}
+.team-permission-row label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 68px;
+}
+.team-permission-row input {
+  accent-color: var(--primary, #6955df);
+}
+.team-member-actions select {
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid #e9e8ef;
+  border-radius: 7px;
+  color: #666579;
+  background: #fff;
+}
 .superadmin-notice {
   display: flex;
   align-items: center;

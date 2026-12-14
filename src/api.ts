@@ -141,14 +141,45 @@ export type ApiTemplate = {
 };
 export type ApiTemplateInput = Omit<ApiTemplate, "id" | "isDefault" | "useCount" | "createdAt" | "updatedAt">;
 
+export const TEAM_PERMISSION_KEYS = [
+  "contacts:read", "contacts:write", "audiences:read", "audiences:write",
+  "campaigns:read", "campaigns:write", "templates:read", "templates:write",
+  "categories:read", "categories:write", "files:read", "files:write",
+  "reports:read", "audit:read", "settings:read", "settings:manage",
+  "integrations:read", "integrations:manage", "team:manage",
+] as const;
+export type TeamPermission = (typeof TEAM_PERMISSION_KEYS)[number];
+export type TeamRole = "super_admin" | "admin" | "manager" | "member" | "viewer";
+export type ApiTeamContext = {
+  workspaceId: string;
+  workspaceName: string;
+  role: TeamRole;
+  permissions: TeamPermission[];
+  workspaces: { id: string; name: string; role: TeamRole; isActive: boolean }[];
+};
+export type ApiTeam = {
+  members: { userId: string; email: string; name: string; role: TeamRole; permissions: TeamPermission[]; isOwner: boolean; createdAt: string }[];
+  invitations: { id: string; email: string; role: TeamRole; permissions: TeamPermission[]; expiresAt: string; createdAt: string }[];
+};
+
+const ACTIVE_WORKSPACE_KEY = "cephas-crm-active-workspace";
+export const getActiveWorkspaceId = () => typeof window === "undefined" ? "" : window.localStorage.getItem(ACTIVE_WORKSPACE_KEY) ?? "";
+export const setActiveWorkspaceId = (workspaceId: string | null) => {
+  if (typeof window === "undefined") return;
+  if (workspaceId) window.localStorage.setItem(ACTIVE_WORKSPACE_KEY, workspaceId);
+  else window.localStorage.removeItem(ACTIVE_WORKSPACE_KEY);
+};
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const token = await getAuthToken();
   if (!token) throw new Error("Please sign in again to continue.");
+  const activeWorkspaceId = getActiveWorkspaceId();
   const response = await fetch(`${API_BASE_URL}/api${path}`, {
     ...init,
     headers: {
       "Content-Type": "application/json",
       ...init?.headers,
+      ...(activeWorkspaceId ? { "X-Workspace-ID": activeWorkspaceId } : {}),
       Authorization: `Bearer ${token}`,
     },
   });
@@ -172,6 +203,16 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const crmApi = {
+  getTeamContext: () => request<ApiTeamContext>("/team/context"),
+  getTeam: () => request<ApiTeam>("/team"),
+  inviteTeamMember: (input: { email: string; role: Exclude<TeamRole, "super_admin">; permissions: TeamPermission[] }) =>
+    request<{ id: string; email: string; role: TeamRole; permissions: TeamPermission[]; expiresAt: string; inviteUrl: string; emailSent: boolean; deliveryError: string | null }>("/team/invitations", { method: "POST", body: JSON.stringify(input) }),
+  acceptInvitation: (token: string) => request<{ accepted: boolean; workspaceId: string; role: TeamRole }>("/team/invitations/accept", { method: "POST", body: JSON.stringify({ token }) }),
+  updateTeamMember: (userId: string, input: { role: Exclude<TeamRole, "super_admin">; permissions: TeamPermission[] }) =>
+    request(`/team/members/${encodeURIComponent(userId)}`, { method: "PATCH", body: JSON.stringify(input) }),
+  removeTeamMember: (userId: string) => request<{ removed: boolean; userId: string }>(`/team/members/${encodeURIComponent(userId)}`, { method: "DELETE" }),
+  cancelTeamInvitation: (id: string) => request<{ cancelled: boolean; id: string }>(`/team/invitations/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  selectWorkspace: (workspaceId: string) => request<{ workspaceId: string }>("/team/active-workspace", { method: "PATCH", body: JSON.stringify({ workspaceId }) }),
   getSettings: () => request<ApiSettings>("/settings"),
   updateSettings: (input: { organizationName: string; timezone: string; senderName: string }) =>
     request<ApiSettings["workspace"]>("/settings", { method: "PATCH", body: JSON.stringify(input) }),

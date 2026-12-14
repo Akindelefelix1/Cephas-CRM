@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { ArrowRight, Eye, EyeOff, LoaderCircle } from "lucide-react";
 import { authClient } from "./auth";
+import { crmApi, setActiveWorkspaceId } from "./api";
 import { CRMApp } from "./App";
 import { isDisposableEmail } from "./utils/disposableEmail";
 
@@ -58,6 +59,16 @@ export default function AuthApp() {
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const hasInvitation = Boolean(new URLSearchParams(window.location.search).get("invite"));
+
+  const acceptPendingInvitation = async () => {
+    const token = new URLSearchParams(window.location.search).get("invite");
+    if (token) {
+      const result = await crmApi.acceptInvitation(token);
+      setActiveWorkspaceId(result.workspaceId);
+      window.history.replaceState({}, "", "/dashboard");
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -70,12 +81,14 @@ export default function AuthApp() {
         if (data?.user && !data.user.emailVerified) {
           setEmail(data.user.email);
           setVerificationPending(true);
+        } else if (data?.user) {
+          void acceptPendingInvitation().then(() => {
+            if (active) setUser({ name: data.user.name, email: data.user.email });
+          }).catch((inviteError: unknown) => {
+            if (active) setError(inviteError instanceof Error ? inviteError.message : "Could not accept this invitation.");
+          });
         } else {
-          setUser(
-            data?.user
-              ? { name: data.user.name, email: data.user.email }
-              : null,
-          );
+          setUser(null);
         }
       })
       .catch(() => {
@@ -131,7 +144,10 @@ export default function AuthApp() {
       next = "/login";
       setMode("sign-in");
     }
-    if (next !== current) window.history.replaceState({}, "", next);
+    if (next !== current) {
+      const inviteToken = new URLSearchParams(window.location.search).get("invite");
+      window.history.replaceState({}, "", `${next}${inviteToken ? `?invite=${encodeURIComponent(inviteToken)}` : ""}`);
+    }
   }, [loading, mode, user, verificationPending, recoveryMode]);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
@@ -149,7 +165,7 @@ export default function AuthApp() {
       const result =
         mode === "sign-up"
           ? await authClient.signUp.email({
-              name: organizationName.trim(),
+              name: organizationName.trim() || email.trim().split("@")[0],
               email: email.trim(),
               password,
             })
@@ -173,6 +189,8 @@ export default function AuthApp() {
 
       const session = await authClient.getSession();
       if (session.data?.user?.emailVerified) {
+        if (new URLSearchParams(window.location.search).has("invite")) await acceptPendingInvitation();
+        else setActiveWorkspaceId(null);
         setUser({
           name: session.data.user.name,
           email: session.data.user.email,
@@ -212,6 +230,7 @@ export default function AuthApp() {
       }
       const session = await authClient.getSession();
       if (session.data?.user?.emailVerified) {
+        if (new URLSearchParams(window.location.search).has("invite")) await acceptPendingInvitation();
         setUser({
           name: session.data.user.name,
           email: session.data.user.email,
@@ -368,6 +387,7 @@ export default function AuthApp() {
       const result = await authClient.signOut();
       if (result.error)
         return result.error.message || "Could not sign out. Please try again.";
+      setActiveWorkspaceId(null);
       setUser(null);
       setPassword("");
       setMode("sign-in");
@@ -617,7 +637,7 @@ export default function AuthApp() {
             : "Sign in to continue to your workspace."}
         </p>
         <form className="auth-form" onSubmit={submit}>
-          {mode === "sign-up" && (
+          {mode === "sign-up" && !hasInvitation && (
             <label>
               Organization name
               <input
