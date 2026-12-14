@@ -4126,7 +4126,7 @@ tbody tr:hover {
   border-radius: 11px;
   background: linear-gradient(110deg, #f6f4ff, #fcfbff);
 }
-.superadmin-notice > span {
+.superadmin-notice > span:first-child {
   width: 34px;
   height: 34px;
   display: grid;
@@ -4142,6 +4142,7 @@ tbody tr:hover {
 }
 .superadmin-notice > .badge {
   flex: 0 0 auto;
+  padding: 6px 10px;
 }
 .superadmin-notice b {
   color: #39374f;
