@@ -1345,6 +1345,27 @@ tbody tr:hover {
   border-radius: 10px;
   background: #fbfaff;
 }
+.audience-member-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 5px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: #8c8ba0;
+  background: #fff;
+}
+.audience-member-search input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  color: var(--ink);
+  background: transparent;
+  font: inherit;
+  font-size: 11px;
+}
 .audience-add-members > label {
   display: flex;
   align-items: center;

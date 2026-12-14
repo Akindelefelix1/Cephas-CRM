@@ -27,6 +27,7 @@ export function AudienceProfile({
   openCampaign,
   onEdit,
   onDelete,
+  onConvertToStatic,
   onAddMembers,
   onRemoveMember,
 }: {
@@ -36,11 +37,16 @@ export function AudienceProfile({
   openCampaign: (name: string) => void;
   onEdit: () => void;
   onDelete: () => Promise<void>;
+  onConvertToStatic: () => Promise<void>;
   onAddMembers: (contactIds: string[]) => Promise<void>;
   onRemoveMember: (contactId: string) => Promise<void>;
 }) {
   const [addingMembers, setAddingMembers] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [memberSearch, setMemberSearch] = useState("");
+  const [confirmStaticConversion, setConfirmStaticConversion] = useState(false);
+  const [convertingToStatic, setConvertingToStatic] = useState(false);
+  const [conversionError, setConversionError] = useState("");
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [audienceDeletePhrase, setAudienceDeletePhrase] = useState("");
@@ -56,6 +62,26 @@ export function AudienceProfile({
   const availableContacts = contacts.filter(
     (contact) => contact.id && !memberIds.has(contact.id),
   );
+  const filteredAvailableContacts = availableContacts.filter((contact) =>
+    `${contact.name} ${contact.email}`
+      .toLowerCase()
+      .includes(memberSearch.trim().toLowerCase()),
+  );
+  const confirmStaticConversionAction = async () => {
+    if (convertingToStatic) return;
+    setConvertingToStatic(true);
+    setConversionError("");
+    try {
+      await onConvertToStatic();
+      setConfirmStaticConversion(false);
+    } catch (error) {
+      setConversionError(
+        error instanceof Error ? error.message : "Could not convert this audience.",
+      );
+    } finally {
+      setConvertingToStatic(false);
+    }
+  };
   const confirmAudienceRemoval = async () => {
     if (!deletePhraseMatches(audienceDeletePhrase) || audienceDeleteBusy)
       return;
@@ -213,19 +239,43 @@ export function AudienceProfile({
                   : "Contacts currently matching these rules"}
               </p>
             </div>
-            {audience.type === "Static group" && (
+            {audience.type === "Static group" ? (
               <button
                 className="btn secondary"
                 onClick={() => setAddingMembers((value) => !value)}
               >
                 <Plus size={15} /> Add contacts
               </button>
+            ) : (
+              <button
+                className="btn secondary"
+                onClick={() => {
+                  setConversionError("");
+                  setConfirmStaticConversion(true);
+                }}
+              >
+                <Plus size={15} /> Add contacts
+              </button>
             )}
           </div>
+          {audience.type === "Dynamic segment" && (
+            <p className="modal-note">
+              This segment is rule-based. To add specific contacts, convert it to a static group; its current matching contacts will be preserved.
+            </p>
+          )}
           {addingMembers && audience.type === "Static group" && (
             <div className="audience-add-members">
-              {availableContacts.length ? (
-                availableContacts.map((contact) => (
+              <div className="audience-member-search">
+                <Search size={15} />
+                <input
+                  value={memberSearch}
+                  onChange={(event) => setMemberSearch(event.target.value)}
+                  placeholder="Search contacts by name or email"
+                  aria-label="Search contacts to add"
+                />
+              </div>
+              {filteredAvailableContacts.length ? (
+                filteredAvailableContacts.map((contact) => (
                   <label key={contact.id}>
                     <input
                       type="checkbox"
@@ -249,9 +299,11 @@ export function AudienceProfile({
                 ))
               ) : (
                 <p>
-                  {contacts.length
-                    ? "All available contacts are already in this group."
-                    : "Add contacts to the CRM before building audience membership."}
+                  {!contacts.length
+                    ? "Add contacts to the CRM before building audience membership."
+                    : !availableContacts.length
+                      ? "All available contacts are already in this group."
+                      : "No contacts match your search."}
                 </p>
               )}
               <div className="audience-add-actions">
@@ -314,13 +366,53 @@ export function AudienceProfile({
               <b>No contacts in this audience</b>
               <p>
                 {audience.type === "Dynamic segment"
-                  ? "No current contacts match these rules. Edit the audience to adjust its criteria."
+                  ? "No current contacts match these rules. Edit the criteria or convert this segment to a static group to add contacts manually."
                   : "Add contacts to this static group to build its membership."}
               </p>
             </div>
           )}
         </section>
       </div>
+      {confirmStaticConversion && (
+        <div
+          className="category-confirm"
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="convert-audience-title"
+        >
+          <div className="category-confirm-card">
+            <div className="audience-card-icon violet">
+              <Users size={17} />
+            </div>
+            <h2 id="convert-audience-title">Convert to a static group?</h2>
+            <p>
+              This saves the {audience.members.length} contacts currently
+              matching “{audience.name}”. After conversion, membership will
+              stay fixed until you add or remove contacts; its saved rules will
+              no longer update membership automatically.
+            </p>
+            {conversionError && (
+              <p className="validation-message" role="alert">{conversionError}</p>
+            )}
+            <div className="category-confirm-actions">
+              <button
+                className="btn secondary"
+                disabled={convertingToStatic}
+                onClick={() => setConfirmStaticConversion(false)}
+              >
+                Cancel
+              </button>
+              <button
+                className="btn primary"
+                disabled={convertingToStatic}
+                onClick={() => void confirmStaticConversionAction()}
+              >
+                {convertingToStatic ? "Converting..." : "Convert to static group"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       {confirmDelete && (
         <div
           className="category-confirm"

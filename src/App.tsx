@@ -1624,6 +1624,54 @@ export function CRMApp({
     }
     notify(`${added} contact${added === 1 ? "" : "s"} added to the audience`);
   };
+  const convertAudienceToStatic = async (audience: AudienceRecord) => {
+    const contactIds = audience.members
+      .map((contact) => contact.id)
+      .filter((id): id is string => Boolean(id));
+    if (contactIds.length !== audience.members.length) {
+      throw new Error(
+        "Some matching contacts are not synced with the CRM API. Refresh contacts and retry.",
+      );
+    }
+    try {
+      const saved = await crmApi.updateAudience(audience.id, {
+        name: audience.name,
+        type: "static",
+        description: audience.description,
+        rules: [],
+        contactIds,
+      });
+      const record = audienceRecordFromApi(saved, audience.members);
+      setActiveAudience(record);
+      setAudienceDrafts((current) =>
+        current.map((item) =>
+          item.id === audience.id
+            ? {
+                ...item,
+                type: "Static group",
+                description: record.description,
+                rules: [],
+                members: audience.members,
+                memberCount: saved.memberCount,
+                updatedAt: saved.updatedAt,
+              }
+            : item,
+        ),
+      );
+      recordAudit(
+        "Converted audience to static group",
+        `${audience.name} · ${contactIds.length} current members preserved`,
+        "Audience updated",
+      );
+      notify(`${audience.name} is now a static group. Add contacts to grow it.`);
+    } catch (error) {
+      notify(
+        `Could not convert audience: ${error instanceof Error ? error.message : "API error"}`,
+        "error",
+      );
+      throw error;
+    }
+  };
   const removeAudienceMember = async (id: string, contactId: string) => {
     try {
       await crmApi.removeAudienceMember(id, contactId);
@@ -2524,6 +2572,9 @@ export function CRMApp({
                       setModal("edit-audience");
                     }}
                     onDelete={deleteActiveAudience}
+                    onConvertToStatic={() =>
+                      convertAudienceToStatic(activeAudience)
+                    }
                     onAddMembers={(ids) =>
                       addMembersToAudience(activeAudience.id, ids)
                     }
