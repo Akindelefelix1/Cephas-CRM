@@ -35,9 +35,21 @@ export type ApiLeadFormField = {
     | "date"
     | "select"
     | "radio"
-    | "checkbox";
+    | "checkbox"
+    | "linear-scale"
+    | "rating"
+    | "multiple-grid"
+    | "checkbox-grid"
+    | "time";
   required: boolean;
   options?: string[];
+  rows?: string[];
+  scaleMin?: 0 | 1;
+  scaleMax?: number;
+  scaleMinLabel?: string;
+  scaleMaxLabel?: string;
+  ratingStyle?: "star" | "heart" | "thumb";
+  timeMode?: "time" | "duration";
   contactField?: string;
 };
 export type ApiLeadForm = {
@@ -58,7 +70,10 @@ export type ApiLeadForm = {
   updatedAt: string;
   responses?: {
     id: string;
-    answers: Record<string, string | string[]>;
+    answers: Record<
+      string,
+      string | string[] | Record<string, string | string[]>
+    >;
     fieldSnapshot?: Pick<ApiLeadFormField, "id" | "label">[];
     submittedAt: string;
     contactId: string | null;
@@ -781,7 +796,10 @@ export async function getPublicLeadForm(slug: string) {
 }
 export async function submitPublicLeadForm(
   slug: string,
-  answers: Record<string, string | string[]>,
+  answers: Record<
+    string,
+    string | string[] | Record<string, string | string[]>
+  >,
   version: string,
 ) {
   const response = await fetch(

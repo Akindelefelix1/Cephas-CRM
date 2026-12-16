@@ -422,6 +422,8 @@ export function LeadFormsPage() {
                             "select",
                             "radio",
                             "checkbox",
+                            "multiple-grid",
+                            "checkbox-grid",
                           ].includes(nextType);
                           return {
                             ...current,
@@ -435,6 +437,24 @@ export function LeadFormsPage() {
                                         ? f.options
                                         : ["Option 1"]
                                       : undefined,
+                                    rows: [
+                                      "multiple-grid",
+                                      "checkbox-grid",
+                                    ].includes(nextType)
+                                      ? f.rows?.length
+                                        ? f.rows
+                                        : ["Row 1"]
+                                      : undefined,
+                                    scaleMin:
+                                      nextType === "linear-scale"
+                                        ? (f.scaleMin ?? 1)
+                                        : f.scaleMin,
+                                    scaleMax: [
+                                      "linear-scale",
+                                      "rating",
+                                    ].includes(nextType)
+                                      ? (f.scaleMax ?? 5)
+                                      : f.scaleMax,
                                     contactField:
                                       f.contactField === "email" &&
                                       nextType !== "email"
@@ -455,6 +475,13 @@ export function LeadFormsPage() {
                       <option value="radio">Multiple choice</option>
                       <option value="select">Dropdown</option>
                       <option value="checkbox">Checkboxes</option>
+                      <option value="linear-scale">Linear scale</option>
+                      <option value="rating">Rating</option>
+                      <option value="multiple-grid">
+                        Multiple-choice grid
+                      </option>
+                      <option value="checkbox-grid">Checkbox grid</option>
+                      <option value="time">Time</option>
                     </select>
                     <label className="required-toggle">
                       <input
@@ -475,7 +502,13 @@ export function LeadFormsPage() {
                       Required
                     </label>
                   </div>
-                  {["radio", "select", "checkbox"].includes(field.type) && (
+                  {[
+                    "radio",
+                    "select",
+                    "checkbox",
+                    "multiple-grid",
+                    "checkbox-grid",
+                  ].includes(field.type) && (
                     <label>
                       Options (one per line)
                       <textarea
@@ -493,6 +526,183 @@ export function LeadFormsPage() {
                           })
                         }
                       />
+                    </label>
+                  )}
+                  {["multiple-grid", "checkbox-grid"].includes(field.type) && (
+                    <label>
+                      Rows (one per line)
+                      <textarea
+                        rows={3}
+                        maxLength={50000}
+                        value={(field.rows ?? []).join("\n")}
+                        onChange={(e) =>
+                          setDraft({
+                            ...draft,
+                            fields: draft.fields.map((f) =>
+                              f.id === field.id
+                                ? { ...f, rows: e.target.value.split("\n") }
+                                : f,
+                            ),
+                          })
+                        }
+                      />
+                    </label>
+                  )}
+                  {field.type === "linear-scale" && (
+                    <div className="lead-question-options">
+                      <label>
+                        Start
+                        <select
+                          value={field.scaleMin ?? 1}
+                          onChange={(e) =>
+                            setDraft({
+                              ...draft,
+                              fields: draft.fields.map((f) =>
+                                f.id === field.id
+                                  ? {
+                                      ...f,
+                                      scaleMin: Number(e.target.value) as 0 | 1,
+                                    }
+                                  : f,
+                              ),
+                            })
+                          }
+                        >
+                          <option value={0}>0</option>
+                          <option value={1}>1</option>
+                        </select>
+                      </label>
+                      <label>
+                        End
+                        <select
+                          value={field.scaleMax ?? 5}
+                          onChange={(e) =>
+                            setDraft({
+                              ...draft,
+                              fields: draft.fields.map((f) =>
+                                f.id === field.id
+                                  ? { ...f, scaleMax: Number(e.target.value) }
+                                  : f,
+                              ),
+                            })
+                          }
+                        >
+                          {Array.from({ length: 9 }, (_, i) => i + 2)
+                            .filter((n) => n > (field.scaleMin ?? 1))
+                            .map((n) => (
+                              <option key={n}>{n}</option>
+                            ))}
+                        </select>
+                      </label>
+                      <label>
+                        Start label
+                        <input
+                          maxLength={80}
+                          value={field.scaleMinLabel ?? ""}
+                          onChange={(e) =>
+                            setDraft({
+                              ...draft,
+                              fields: draft.fields.map((f) =>
+                                f.id === field.id
+                                  ? { ...f, scaleMinLabel: e.target.value }
+                                  : f,
+                              ),
+                            })
+                          }
+                        />
+                      </label>
+                      <label>
+                        End label
+                        <input
+                          maxLength={80}
+                          value={field.scaleMaxLabel ?? ""}
+                          onChange={(e) =>
+                            setDraft({
+                              ...draft,
+                              fields: draft.fields.map((f) =>
+                                f.id === field.id
+                                  ? { ...f, scaleMaxLabel: e.target.value }
+                                  : f,
+                              ),
+                            })
+                          }
+                        />
+                      </label>
+                    </div>
+                  )}
+                  {field.type === "rating" && (
+                    <div className="lead-question-options">
+                      <label>
+                        Maximum rating
+                        <select
+                          value={field.scaleMax ?? 5}
+                          onChange={(e) =>
+                            setDraft({
+                              ...draft,
+                              fields: draft.fields.map((f) =>
+                                f.id === field.id
+                                  ? { ...f, scaleMax: Number(e.target.value) }
+                                  : f,
+                              ),
+                            })
+                          }
+                        >
+                          {Array.from({ length: 8 }, (_, i) => i + 3).map(
+                            (n) => (
+                              <option key={n}>{n}</option>
+                            ),
+                          )}
+                        </select>
+                      </label>
+                      <label>
+                        Icon
+                        <select
+                          value={field.ratingStyle ?? "star"}
+                          onChange={(e) =>
+                            setDraft({
+                              ...draft,
+                              fields: draft.fields.map((f) =>
+                                f.id === field.id
+                                  ? {
+                                      ...f,
+                                      ratingStyle: e.target.value as
+                                        "star" | "heart" | "thumb",
+                                    }
+                                  : f,
+                              ),
+                            })
+                          }
+                        >
+                          <option value="star">Star</option>
+                          <option value="heart">Heart</option>
+                          <option value="thumb">Thumbs up</option>
+                        </select>
+                      </label>
+                    </div>
+                  )}
+                  {field.type === "time" && (
+                    <label>
+                      Answer format
+                      <select
+                        value={field.timeMode ?? "time"}
+                        onChange={(e) =>
+                          setDraft({
+                            ...draft,
+                            fields: draft.fields.map((f) =>
+                              f.id === field.id
+                                ? {
+                                    ...f,
+                                    timeMode: e.target.value as
+                                      "time" | "duration",
+                                  }
+                                : f,
+                            ),
+                          })
+                        }
+                      >
+                        <option value="time">Time of day</option>
+                        <option value="duration">Duration</option>
+                      </select>
                     </label>
                   )}
                   <label>
@@ -694,7 +904,9 @@ export function PublicLeadFormPage({ slug }: { slug: string }) {
   const [form, setForm] = useState<Awaited<
     ReturnType<typeof getPublicLeadForm>
   > | null>(null);
-  const [answers, setAnswers] = useState<Record<string, string | string[]>>({});
+  const [answers, setAnswers] = useState<
+    Record<string, string | string[] | Record<string, string | string[]>>
+  >({});
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState("");
@@ -815,10 +1027,110 @@ function PublicQuestion({
   onChange,
 }: {
   field: ApiLeadFormField;
-  value?: string | string[];
-  onChange: (value: string | string[]) => void;
+  value?: string | string[] | Record<string, string | string[]>;
+  onChange: (
+    value: string | string[] | Record<string, string | string[]>,
+  ) => void;
 }) {
   const multi = field.type === "checkbox";
+  if (["multiple-grid", "checkbox-grid"].includes(field.type)) {
+    const gridValue =
+      value && !Array.isArray(value) && typeof value === "object" ? value : {};
+    return (
+      <fieldset className="public-question">
+        <legend>
+          {field.label}
+          {field.required && <em> *</em>}
+        </legend>
+        <div className="public-options">
+          <table>
+            <thead>
+              <tr>
+                <th></th>
+                {(field.options ?? []).map((column) => (
+                  <th key={column}>{column}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {(field.rows ?? []).map((row) => (
+                <tr key={row}>
+                  <th>{row}</th>
+                  {(field.options ?? []).map((column) => {
+                    const current = gridValue[row];
+                    const checked = Array.isArray(current)
+                      ? current.includes(column)
+                      : current === column;
+                    return (
+                      <td key={column}>
+                        <input
+                          aria-label={`${row}: ${column}`}
+                          type={
+                            field.type === "checkbox-grid"
+                              ? "checkbox"
+                              : "radio"
+                          }
+                          name={`${field.id}-${row}`}
+                          checked={checked}
+                          onChange={(event) => {
+                            const next = { ...gridValue };
+                            if (field.type === "checkbox-grid") {
+                              const selected = Array.isArray(current)
+                                ? current
+                                : [];
+                              next[row] = event.target.checked
+                                ? [...selected, column]
+                                : selected.filter((item) => item !== column);
+                            } else next[row] = column;
+                            onChange(next);
+                          }}
+                        />
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </fieldset>
+    );
+  }
+  if (field.type === "linear-scale" || field.type === "rating") {
+    const minimum = field.type === "linear-scale" ? (field.scaleMin ?? 1) : 1;
+    const maximum = field.scaleMax ?? 5;
+    const style = field.ratingStyle ?? "star";
+    const icon = style === "heart" ? "♥" : style === "thumb" ? "👍" : "★";
+    return (
+      <fieldset className="public-question">
+        <legend>
+          {field.label}
+          {field.required && <em> *</em>}
+        </legend>
+        {field.type === "linear-scale" && (
+          <small>{field.scaleMinLabel}　</small>
+        )}
+        {Array.from({ length: maximum - minimum + 1 }, (_, index) =>
+          String(minimum + index),
+        ).map((item) => (
+          <label className="public-scale-item" key={item}>
+            <input
+              type="radio"
+              name={field.id}
+              required={field.required}
+              value={item}
+              checked={value === item}
+              onChange={() => onChange(item)}
+            />
+            <span>{field.type === "rating" ? icon : item}</span>
+          </label>
+        ))}
+        {field.type === "linear-scale" && (
+          <small>　{field.scaleMaxLabel}</small>
+        )}
+      </fieldset>
+    );
+  }
   return (
     <fieldset className="public-question">
       <legend>
@@ -874,6 +1186,16 @@ function PublicQuestion({
           onChange={(e) => onChange(e.target.value)}
           rows={4}
         />
+      ) : field.type === "time" && field.timeMode === "duration" ? (
+        <input
+          type="text"
+          inputMode="numeric"
+          placeholder="HH:MM:SS"
+          pattern="\d{1,3}:[0-5]\d:[0-5]\d"
+          required={field.required}
+          value={typeof value === "string" ? value : ""}
+          onChange={(e) => onChange(e.target.value)}
+        />
       ) : (
         <input
           maxLength={field.type === "email" ? 254 : 5000}
@@ -885,6 +1207,7 @@ function PublicQuestion({
                 email: "email",
                 number: "number",
                 date: "date",
+                time: "time",
                 select: "text",
                 radio: "text",
                 checkbox: "text",
@@ -900,8 +1223,19 @@ function PublicQuestion({
   );
 }
 
-function answerText(value: string | string[] | undefined) {
-  return Array.isArray(value) ? value.join(", ") : value || "No answer";
+function answerText(value: unknown) {
+  return Array.isArray(value)
+    ? value.join(", ")
+    : value && typeof value === "object"
+      ? Object.entries(value)
+          .map(
+            ([row, answer]) =>
+              `${row}: ${Array.isArray(answer) ? answer.join(", ") : answer}`,
+          )
+          .join("; ")
+      : typeof value === "string"
+        ? value || "No answer"
+        : "No answer";
 }
 
 async function copyText(value: string) {

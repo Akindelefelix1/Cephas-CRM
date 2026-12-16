@@ -6627,3 +6627,4 @@ textarea:focus-visible {
     transition-duration: 0.01ms !important;
   }
 }
+.public-options table{width:100%;border-collapse:collapse;font-size:13px}.public-options th,.public-options td{padding:8px;text-align:center;border-bottom:1px solid #eeedf3}.public-options tbody th{text-align:left}.public-scale-item{display:inline-flex;align-items:center;gap:5px;margin:4px 10px 4px 0}.public-scale-item span{font-size:20px;color:#6957d9}.public-question>small{color:#77768d}
