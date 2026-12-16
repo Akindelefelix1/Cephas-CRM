@@ -128,7 +128,7 @@ export function TemplateLibrary({
                 <div className={`template-preview ${tone}`}>
                   <div className="preview-top">
                     <div className="preview-brand">
-                      <span>C</span> cephas
+                      <span>C</span> Cephas CRM
                     </div>
                     <div className="template-card-actions">
                       <ActionMenu

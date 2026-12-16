@@ -988,7 +988,7 @@ export function PublicLeadFormPage({ slug }: { slug: string }) {
               <div className="public-form-accent" />
               <header className="public-form-card public-form-heading">
                 <div className="public-brand">
-                  <span>{titleInitial}</span> Cephas People
+                  <span>{titleInitial}</span> Cephas CRM
                 </div>
                 <h1>{form.title}</h1>
                 {form.description && <p>{form.description}</p>}
@@ -1025,7 +1025,7 @@ export function PublicLeadFormPage({ slug }: { slug: string }) {
             </>
           )
         )}
-        <footer className="public-form-footer">Cephas People Forms</footer>
+        <footer className="public-form-footer">Cephas CRM Forms</footer>
       </div>
     </main>
   );

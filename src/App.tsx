@@ -242,7 +242,7 @@ export function CRMApp({
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase() ?? "")
     .join("");
-  const [workspaceDisplayName, setWorkspaceDisplayName] = useState("Cephas People");
+  const [workspaceDisplayName, setWorkspaceDisplayName] = useState("Cephas CRM");
   const toastTimer = useRef<number | undefined>(undefined);
   const [page, setPage] = useState<Page>(() =>
       pageForPath(window.location.pathname),
@@ -2297,8 +2297,8 @@ export function CRMApp({
             <span>C</span>
           </div>
           <div>
-            <b>cephas</b>
-            <small>PEOPLE</small>
+            <b>Cephas</b>
+            <small>CRM</small>
           </div>
           <button
             className="collapse"

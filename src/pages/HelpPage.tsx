@@ -237,7 +237,7 @@ export function HelpCentre({ onBack, setPage }: { onBack: () => void; setPage: (
 
   return (
     <div className="help-centre-page">
-      <PageHeading eyebrow="CEPHAS PEOPLE SUPPORT" title="Help centre" desc="Step-by-step instructions for everyday CRM tasks, setup, and common errors." action={<button className="btn secondary" onClick={onBack}><ChevronLeft size={16} /> Back to dashboard</button>} />
+      <PageHeading eyebrow="CEPHAS CRM SUPPORT" title="Help centre" desc="Step-by-step instructions for everyday CRM tasks, setup, and common errors." action={<button className="btn secondary" onClick={onBack}><ChevronLeft size={16} /> Back to dashboard</button>} />
       <section className="help-search-hero">
         <div className="help-hero-copy"><span><LifeBuoy size={15} /> CEPHAS SUPPORT</span><h2>How can we help?</h2><p>Search setup instructions, workflows, and troubleshooting advice.</p></div>
         <label className="help-search"><Search size={18} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search a task or error message…" aria-label="Search help guides" />{search && <button type="button" onClick={() => setSearch("")} aria-label="Clear help search"><X size={16} /></button>}</label>

@@ -417,7 +417,7 @@ export default function AuthApp() {
       <main className="auth-screen">
         <section className="auth-card" aria-labelledby="auth-title">
           <div className="auth-brand-mark">C</div>
-          <p className="auth-eyebrow">CEPHAS PEOPLE</p>
+          <p className="auth-eyebrow">CEPHAS CRM</p>
           <h1 id="auth-title">Reset your password</h1>
           <p className="auth-intro">
             {resetCodeSent
@@ -550,7 +550,7 @@ export default function AuthApp() {
       <main className="auth-screen">
         <section className="auth-card" aria-labelledby="auth-title">
           <div className="auth-brand-mark">C</div>
-          <p className="auth-eyebrow">CEPHAS PEOPLE</p>
+          <p className="auth-eyebrow">CEPHAS CRM</p>
           <h1 id="auth-title">Verify your email</h1>
           <p className="auth-intro">
             Enter the 6-digit code we sent to {email}.
@@ -629,7 +629,7 @@ export default function AuthApp() {
     <main className="auth-screen">
       <section className="auth-card" aria-labelledby="auth-title">
         <div className="auth-brand-mark">C</div>
-        <p className="auth-eyebrow">CEPHAS PEOPLE</p>
+        <p className="auth-eyebrow">CEPHAS CRM</p>
         <h1 id="auth-title">
           {mode === "sign-up" ? "Create your account" : "Welcome back"}
         </h1>
@@ -725,7 +725,7 @@ export default function AuthApp() {
         <p className="auth-switch">
           {mode === "sign-up"
             ? "Already have an account?"
-            : "New to Cephas People?"}{" "}
+            : "New to Cephas CRM?"}{" "}
           <button
             type="button"
             onClick={() => {
