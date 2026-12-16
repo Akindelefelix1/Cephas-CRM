@@ -45,6 +45,8 @@ export function LeadFormsPage() {
   const [forms, setForms] = useState<ApiLeadForm[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [builderError, setBuilderError] = useState("");
+  const [deleteError, setDeleteError] = useState("");
   const [draft, setDraft] = useState<ReturnType<typeof emptyDraft> | null>(
     null,
   );
@@ -52,12 +54,15 @@ export function LeadFormsPage() {
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
   const [responses, setResponses] = useState<ApiLeadForm | null>(null);
+  const [responsesLoadingMore, setResponsesLoadingMore] = useState(false);
+  const [responsesError, setResponsesError] = useState("");
   const [deleting, setDeleting] = useState<ApiLeadForm | null>(null);
   const [confirmTitle, setConfirmTitle] = useState("");
   const [deletePhrase, setDeletePhrase] = useState("");
   const publicBase = `${window.location.origin}/forms/`;
   const refresh = () => {
     setLoading(true);
+    setError("");
     crmApi
       .listLeadForms()
       .then(setForms)
@@ -69,10 +74,12 @@ export function LeadFormsPage() {
   useEffect(refresh, []);
   const openNew = () => {
     setEditing(null);
+    setBuilderError("");
     setDraft(emptyDraft());
   };
   const openEdit = (form: ApiLeadForm) => {
     setEditing(form);
+    setBuilderError("");
     setDraft({
       title: form.title,
       description: form.description,
@@ -84,7 +91,7 @@ export function LeadFormsPage() {
     event.preventDefault();
     if (!draft) return;
     setSaving(true);
-    setError("");
+    setBuilderError("");
     try {
       const saved = editing
         ? await crmApi.updateLeadForm(editing.id, draft)
@@ -97,25 +104,66 @@ export function LeadFormsPage() {
       );
       refresh();
       if (!editing)
-        await navigator.clipboard
-          ?.writeText(`${publicBase}${saved.slug}`)
-          .catch(() => undefined);
+        await copyText(`${publicBase}${saved.slug}`).catch(() => undefined);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not save form.");
+      setBuilderError(e instanceof Error ? e.message : "Could not save form.");
     } finally {
       setSaving(false);
     }
   };
   const showResponses = async (form: ApiLeadForm) => {
     try {
+      setResponsesError("");
       setResponses(await crmApi.getLeadForm(form.id));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load responses.");
     }
   };
+  const loadMoreResponses = async () => {
+    if (!responses) return;
+    setResponsesLoadingMore(true);
+    setResponsesError("");
+    try {
+      const page = await crmApi.getLeadForm(
+        responses.id,
+        50,
+        responses.responses?.length
+          ? {
+              submittedAt:
+                responses.responses[responses.responses.length - 1].submittedAt,
+              id: responses.responses[responses.responses.length - 1].id,
+            }
+          : undefined,
+      );
+      setResponses((current) => {
+        if (!current) return page;
+        const existingIds = new Set(current.responses?.map((row) => row.id));
+        return {
+          ...current,
+          ...page,
+          responses: [
+            ...(current.responses ?? []),
+            ...(page.responses ?? []).filter((row) => !existingIds.has(row.id)),
+          ],
+        };
+      });
+    } catch (e) {
+      setResponsesError(
+        e instanceof Error ? e.message : "Could not load more responses.",
+      );
+    } finally {
+      setResponsesLoadingMore(false);
+    }
+  };
   const copyLink = async (slug: string) => {
-    await navigator.clipboard.writeText(`${publicBase}${slug}`);
-    setNotice("Public link copied.");
+    try {
+      await copyText(`${publicBase}${slug}`);
+      setNotice("Public link copied.");
+    } catch {
+      setError(
+        "Could not copy the link. Select and copy it from the form card.",
+      );
+    }
   };
   const toggle = async (form: ApiLeadForm) => {
     try {
@@ -136,13 +184,13 @@ export function LeadFormsPage() {
     )
       return;
     try {
-      await crmApi.deleteLeadForm(deleting.id, confirmTitle);
+      await crmApi.deleteLeadForm(deleting.id, confirmTitle, deletePhrase);
       setDeleting(null);
       setConfirmTitle("");
       setDeletePhrase("");
       refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not delete form.");
+      setDeleteError(e instanceof Error ? e.message : "Could not delete form.");
     }
   };
 
@@ -188,6 +236,14 @@ export function LeadFormsPage() {
       </div>
       {loading ? (
         <div className="lead-empty">Loading forms</div>
+      ) : error && forms.length === 0 ? (
+        <div className="lead-empty">
+          <h2>Forms unavailable</h2>
+          <p>{error}</p>
+          <button className="btn btn-secondary" onClick={refresh}>
+            Try again
+          </button>
+        </div>
       ) : forms.length === 0 ? (
         <div className="lead-empty">
           <div className="lead-empty-icon">
@@ -245,6 +301,7 @@ export function LeadFormsPage() {
                     setDeleting(form);
                     setConfirmTitle("");
                     setDeletePhrase("");
+                    setDeleteError("");
                   }}
                   aria-label="Delete form"
                 >
@@ -272,6 +329,11 @@ export function LeadFormsPage() {
               </button>
             </header>
             <div className="lead-builder-content">
+              {builderError && (
+                <p className="lead-alert" role="alert">
+                  {builderError}
+                </p>
+              )}
               <label>
                 Form title
                 <input
@@ -287,6 +349,7 @@ export function LeadFormsPage() {
                 Description
                 <textarea
                   rows={2}
+                  maxLength={5000}
                   value={draft.description}
                   onChange={(e) =>
                     setDraft({ ...draft, description: e.target.value })
@@ -299,6 +362,7 @@ export function LeadFormsPage() {
                 <button
                   type="button"
                   className="btn btn-secondary"
+                  disabled={draft.fields.length >= 100}
                   onClick={() =>
                     setDraft({
                       ...draft,
@@ -332,6 +396,7 @@ export function LeadFormsPage() {
                   </div>
                   <input
                     aria-label="Question title"
+                    maxLength={300}
                     value={field.label}
                     onChange={(e) =>
                       setDraft({
@@ -384,9 +449,7 @@ export function LeadFormsPage() {
                     >
                       <option value="short">Short answer</option>
                       <option value="paragraph">Paragraph</option>
-                      <option value="email" disabled={field.type !== "email"}>
-                        Email (use an Email question)
-                      </option>
+                      <option value="email">Email</option>
                       <option value="number">Number</option>
                       <option value="date">Date</option>
                       <option value="radio">Multiple choice</option>
@@ -417,6 +480,7 @@ export function LeadFormsPage() {
                       Options (one per line)
                       <textarea
                         rows={3}
+                        maxLength={50000}
                         value={(field.options ?? []).join("\n")}
                         onChange={(e) =>
                           setDraft({
@@ -454,13 +518,46 @@ export function LeadFormsPage() {
                       }
                     >
                       <option value="">Do not map</option>
-                      <option value="firstName">First name</option>
-                      <option value="lastName">Last name</option>
+                      <option
+                        value="firstName"
+                        disabled={draft.fields.some(
+                          (f) =>
+                            f.id !== field.id && f.contactField === "firstName",
+                        )}
+                      >
+                        First name
+                      </option>
+                      <option
+                        value="lastName"
+                        disabled={draft.fields.some(
+                          (f) =>
+                            f.id !== field.id && f.contactField === "lastName",
+                        )}
+                      >
+                        Last name
+                      </option>
                       <option value="email" disabled={field.type !== "email"}>
                         Email (use an Email question)
                       </option>
-                      <option value="phone">Phone</option>
-                      <option value="organization">Organization</option>
+                      <option
+                        value="phone"
+                        disabled={draft.fields.some(
+                          (f) =>
+                            f.id !== field.id && f.contactField === "phone",
+                        )}
+                      >
+                        Phone
+                      </option>
+                      <option
+                        value="organization"
+                        disabled={draft.fields.some(
+                          (f) =>
+                            f.id !== field.id &&
+                            f.contactField === "organization",
+                        )}
+                      >
+                        Organization
+                      </option>
                     </select>
                   </label>
                 </div>
@@ -468,6 +565,7 @@ export function LeadFormsPage() {
               <label>
                 Thank you message
                 <input
+                  maxLength={500}
                   value={draft.submitMessage}
                   onChange={(e) =>
                     setDraft({ ...draft, submitMessage: e.target.value })
@@ -509,7 +607,10 @@ export function LeadFormsPage() {
                     <time>
                       {new Date(response.submittedAt).toLocaleString()}
                     </time>
-                    {responses.fields.map((field) => (
+                    {(response.fieldSnapshot?.length
+                      ? response.fieldSnapshot
+                      : responses.fields
+                    ).map((field) => (
                       <p key={field.id}>
                         <b>{field.label}</b>
                         <span>{answerText(response.answers[field.id])}</span>
@@ -519,6 +620,20 @@ export function LeadFormsPage() {
                 ))
               ) : (
                 <p>No responses yet.</p>
+              )}
+              {responsesError && (
+                <p className="lead-alert" role="alert">
+                  {responsesError}
+                </p>
+              )}
+              {responses.responseHasMore && (
+                <button
+                  className="btn btn-secondary"
+                  disabled={responsesLoadingMore}
+                  onClick={() => void loadMoreResponses()}
+                >
+                  {responsesLoadingMore ? "Loading..." : "Load more responses"}
+                </button>
               )}
             </div>
           </section>
@@ -532,6 +647,11 @@ export function LeadFormsPage() {
               This permanently deletes the form and all {deleting.responseCount}{" "}
               responses. This cannot be undone.
             </p>
+            {deleteError && (
+              <p className="lead-alert" role="alert">
+                {deleteError}
+              </p>
+            )}
             <label>
               Type the exact form title
               <input
@@ -597,12 +717,36 @@ export function PublicLeadFormPage({ slug }: { slug: string }) {
     setSubmitting(true);
     setError("");
     try {
-      const result = await submitPublicLeadForm(slug, answers);
+      const result = await submitPublicLeadForm(slug, answers, form.version);
       setSubmitted(result.message);
     } catch (e) {
-      setError(
-        e instanceof Error ? e.message : "Could not submit your response.",
-      );
+      const message =
+        e instanceof Error ? e.message : "Could not submit your response.";
+      if (message.startsWith("This form was updated")) {
+        try {
+          const latest = await getPublicLeadForm(slug);
+          const currentIds = new Set(latest.fields.map((field) => field.id));
+          setForm(latest);
+          setAnswers((current) =>
+            Object.fromEntries(
+              Object.entries(current).filter(([id]) => currentIds.has(id)),
+            ),
+          );
+          setError(
+            "This form changed while you were filling it. Review the questions and submit again.",
+          );
+        } catch (reloadError) {
+          setForm(null);
+          setError(
+            reloadError instanceof Error ? reloadError.message : message,
+          );
+        }
+      } else if (message === "This form is unavailable.") {
+        setForm(null);
+        setError(message);
+      } else {
+        setError(message);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -725,12 +869,14 @@ function PublicQuestion({
       ) : field.type === "paragraph" ? (
         <textarea
           required={field.required}
+          maxLength={5000}
           value={typeof value === "string" ? value : ""}
           onChange={(e) => onChange(e.target.value)}
           rows={4}
         />
       ) : (
         <input
+          maxLength={field.type === "email" ? 254 : 5000}
           type={
             (
               {
@@ -755,5 +901,26 @@ function PublicQuestion({
 }
 
 function answerText(value: string | string[] | undefined) {
-  return Array.isArray(value) ? value.join(", ") : value || "";
+  return Array.isArray(value) ? value.join(", ") : value || "No answer";
+}
+
+async function copyText(value: string) {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(value);
+      return;
+    }
+  } catch {
+    // Fall back when clipboard access is unavailable or denied.
+  }
+  const input = document.createElement("textarea");
+  input.value = value;
+  input.setAttribute("readonly", "");
+  input.style.position = "fixed";
+  input.style.opacity = "0";
+  document.body.appendChild(input);
+  input.select();
+  const copied = document.execCommand("copy");
+  input.remove();
+  if (!copied) throw new Error("Copy failed");
 }

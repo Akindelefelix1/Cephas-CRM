@@ -572,6 +572,9 @@ export function CRMApp({
       window.history.pushState({}, "", path);
     }
     setPage(p);
+    if (p === "Contacts" || p === "Categories" || p === "Contact profile") {
+      setContactsReloadKey((key) => key + 1);
+    }
     if (p === "Audiences" || p === "Audience profile") {
       setAudienceReloadKey((key) => key + 1);
     }
@@ -608,6 +611,16 @@ export function CRMApp({
       const routePath = normalizePath(window.location.pathname);
       const nextPage = pageForPath(routePath);
       setPage(nextPage);
+      if (
+        nextPage === "Contacts" ||
+        nextPage === "Categories" ||
+        nextPage === "Contact profile"
+      ) {
+        setContactsReloadKey((key) => key + 1);
+      }
+      if (nextPage === "Audiences" || nextPage === "Audience profile") {
+        setAudienceReloadKey((key) => key + 1);
+      }
       setSelected([]);
       const match = routePath.match(
         /^\/(?:contacts|contact)\/([^/]+)(?:\/edit)?$/i,

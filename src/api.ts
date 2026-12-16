@@ -24,19 +24,76 @@ export type ApiContact = {
   createdAt: string;
 };
 export type ApiCategory = { id: string; name: string };
-export type ApiLeadFormField = { id: string; label: string; type: "short" | "paragraph" | "email" | "number" | "date" | "select" | "radio" | "checkbox"; required: boolean; options?: string[]; contactField?: string };
-export type ApiLeadForm = { id: string; title: string; description: string; slug: string; fields: ApiLeadFormField[]; status: "active" | "inactive"; submitMessage: string; responseCount: number; createdAt: string; updatedAt: string; responses?: { id: string; answers: Record<string, string | string[]>; submittedAt: string; contactId: string | null }[] };
+export type ApiLeadFormField = {
+  id: string;
+  label: string;
+  type:
+    | "short"
+    | "paragraph"
+    | "email"
+    | "number"
+    | "date"
+    | "select"
+    | "radio"
+    | "checkbox";
+  required: boolean;
+  options?: string[];
+  contactField?: string;
+};
+export type ApiLeadForm = {
+  id: string;
+  title: string;
+  description: string;
+  slug: string;
+  fields: ApiLeadFormField[];
+  status: "active" | "inactive";
+  submitMessage: string;
+  version?: string;
+  responseCount: number;
+  responseTotal?: number;
+  responseLimit?: number;
+  responseOffset?: number;
+  responseHasMore?: boolean;
+  createdAt: string;
+  updatedAt: string;
+  responses?: {
+    id: string;
+    answers: Record<string, string | string[]>;
+    fieldSnapshot?: Pick<ApiLeadFormField, "id" | "label">[];
+    submittedAt: string;
+    contactId: string | null;
+  }[];
+};
 export type ApiSettings = {
-  workspace: { ownerId: string; organizationName: string; timezone: string; senderName: string; auditRetentionDays: number; updatedAt?: string };
+  workspace: {
+    ownerId: string;
+    organizationName: string;
+    timezone: string;
+    senderName: string;
+    auditRetentionDays: number;
+    updatedAt?: string;
+  };
   integrations: {
     email: { provider: string; configured: boolean; sender: string | null };
     sms: { provider: string; configured: boolean; sender: string | null };
     whatsapp: { provider: string; configured: boolean; sender: string | null };
   };
-  policies: { emailConsentRequiredForSend: boolean; smsConsentRequiredForSend: boolean; whatsappConsentRequiredForSend: boolean; importedContactsDefaultConsent: string; twoFactorManagedBy: string };
+  policies: {
+    emailConsentRequiredForSend: boolean;
+    smsConsentRequiredForSend: boolean;
+    whatsappConsentRequiredForSend: boolean;
+    importedContactsDefaultConsent: string;
+    twoFactorManagedBy: string;
+  };
   privacyRequests: ApiPrivacyRequest[];
 };
-export type ApiPrivacyRequest = { id: string; requestType: "Access" | "Correction" | "Deletion"; email: string; status: string; createdAt: string };
+export type ApiPrivacyRequest = {
+  id: string;
+  requestType: "Access" | "Correction" | "Deletion";
+  email: string;
+  status: string;
+  createdAt: string;
+};
 export type ApiAuditEvent = {
   id: string;
   actorId: string;
@@ -47,17 +104,71 @@ export type ApiAuditEvent = {
   eventType: string;
   createdAt: string;
 };
-export type ApiAuditList = { items: ApiAuditEvent[]; total: number; eventTypes: string[]; limit: number; offset: number };
+export type ApiAuditList = {
+  items: ApiAuditEvent[];
+  total: number;
+  eventTypes: string[];
+  limit: number;
+  offset: number;
+};
 export type ApiAnalytics = {
   generatedAt: string;
-  range: { days: number; startAt: string; endAt: string; previousStartAt: string; previousEndAt: string };
-  summary: { contactsTotal: number; contactsAdded: number; contactsAddedPrevious: number; campaignsSent: number; campaignsSentPrevious: number; recipients: number; providerAccepted: number; whatsappDelivered: number; failed: number };
+  range: {
+    days: number;
+    startAt: string;
+    endAt: string;
+    previousStartAt: string;
+    previousEndAt: string;
+  };
+  summary: {
+    contactsTotal: number;
+    contactsAdded: number;
+    contactsAddedPrevious: number;
+    campaignsSent: number;
+    campaignsSentPrevious: number;
+    recipients: number;
+    providerAccepted: number;
+    whatsappDelivered: number;
+    failed: number;
+  };
   consent: { email: number; sms: number; whatsapp: number };
-  channels: { channel: "Email" | "SMS" | "WhatsApp"; campaignsSent: number; recipients: number; providerAccepted: number; delivered: number | null; failed: number | null; deliveryRate: number | null; deliveryTrackingAvailable: boolean }[];
-  trends: { date: string; contactsAdded: number; campaignsSent: number; recipients: number; delivered: number; failed: number }[];
+  channels: {
+    channel: "Email" | "SMS" | "WhatsApp";
+    campaignsSent: number;
+    recipients: number;
+    providerAccepted: number;
+    delivered: number | null;
+    failed: number | null;
+    deliveryRate: number | null;
+    deliveryTrackingAvailable: boolean;
+  }[];
+  trends: {
+    date: string;
+    contactsAdded: number;
+    campaignsSent: number;
+    recipients: number;
+    delivered: number;
+    failed: number;
+  }[];
   campaignStatuses: { status: string; count: number }[];
-  recentCampaigns: { id: string; name: string; channel: string; status: string; sentAt: string | null; recipients: number; providerAccepted: number; failed: number; trackedDelivery: number | null }[];
-  engagement: { opens: number | null; clicks: number | null; unsubscribes: number | null; available: boolean; note: string };
+  recentCampaigns: {
+    id: string;
+    name: string;
+    channel: string;
+    status: string;
+    sentAt: string | null;
+    recipients: number;
+    providerAccepted: number;
+    failed: number;
+    trackedDelivery: number | null;
+  }[];
+  engagement: {
+    opens: number | null;
+    clicks: number | null;
+    unsubscribes: number | null;
+    available: boolean;
+    note: string;
+  };
 };
 export type ApiAudience = {
   id: string;
@@ -145,17 +256,35 @@ export type ApiTemplate = {
   createdAt: string;
   updatedAt: string;
 };
-export type ApiTemplateInput = Omit<ApiTemplate, "id" | "isDefault" | "useCount" | "createdAt" | "updatedAt">;
+export type ApiTemplateInput = Omit<
+  ApiTemplate,
+  "id" | "isDefault" | "useCount" | "createdAt" | "updatedAt"
+>;
 
 export const TEAM_PERMISSION_KEYS = [
-  "contacts:read", "contacts:write", "audiences:read", "audiences:write",
-  "campaigns:read", "campaigns:write", "templates:read", "templates:write",
-  "categories:read", "categories:write", "files:read", "files:write",
-  "reports:read", "audit:read", "settings:read", "settings:manage",
-  "integrations:read", "integrations:manage", "team:manage",
+  "contacts:read",
+  "contacts:write",
+  "audiences:read",
+  "audiences:write",
+  "campaigns:read",
+  "campaigns:write",
+  "templates:read",
+  "templates:write",
+  "categories:read",
+  "categories:write",
+  "files:read",
+  "files:write",
+  "reports:read",
+  "audit:read",
+  "settings:read",
+  "settings:manage",
+  "integrations:read",
+  "integrations:manage",
+  "team:manage",
 ] as const;
 export type TeamPermission = (typeof TEAM_PERMISSION_KEYS)[number];
-export type TeamRole = "super_admin" | "admin" | "manager" | "member" | "viewer";
+export type TeamRole =
+  "super_admin" | "admin" | "manager" | "member" | "viewer";
 export type ApiTeamContext = {
   workspaceId: string;
   workspaceName: string;
@@ -164,15 +293,34 @@ export type ApiTeamContext = {
   workspaces: { id: string; name: string; role: TeamRole; isActive: boolean }[];
 };
 export type ApiTeam = {
-  members: { userId: string; email: string; name: string; role: TeamRole; permissions: TeamPermission[]; isOwner: boolean; createdAt: string }[];
-  invitations: { id: string; email: string; role: TeamRole; permissions: TeamPermission[]; expiresAt: string; createdAt: string }[];
+  members: {
+    userId: string;
+    email: string;
+    name: string;
+    role: TeamRole;
+    permissions: TeamPermission[];
+    isOwner: boolean;
+    createdAt: string;
+  }[];
+  invitations: {
+    id: string;
+    email: string;
+    role: TeamRole;
+    permissions: TeamPermission[];
+    expiresAt: string;
+    createdAt: string;
+  }[];
 };
 
 const ACTIVE_WORKSPACE_KEY = "cephas-crm-active-workspace";
-export const getActiveWorkspaceId = () => typeof window === "undefined" ? "" : window.localStorage.getItem(ACTIVE_WORKSPACE_KEY) ?? "";
+export const getActiveWorkspaceId = () =>
+  typeof window === "undefined"
+    ? ""
+    : (window.localStorage.getItem(ACTIVE_WORKSPACE_KEY) ?? "");
 export const setActiveWorkspaceId = (workspaceId: string | null) => {
   if (typeof window === "undefined") return;
-  if (workspaceId) window.localStorage.setItem(ACTIVE_WORKSPACE_KEY, workspaceId);
+  if (workspaceId)
+    window.localStorage.setItem(ACTIVE_WORKSPACE_KEY, workspaceId);
   else window.localStorage.removeItem(ACTIVE_WORKSPACE_KEY);
 };
 
@@ -229,50 +377,178 @@ async function uploadCampaignImage(file: File): Promise<{ url: string }> {
       const parsed = JSON.parse(detail) as { message?: unknown };
       if (Array.isArray(parsed.message)) message = parsed.message.join(" ");
       else if (typeof parsed.message === "string") message = parsed.message;
-    } catch { /* Keep plain-text API errors readable. */ }
+    } catch {
+      /* Keep plain-text API errors readable. */
+    }
     throw new Error(message || `Image upload failed (${response.status})`);
   }
-  const uploaded = await response.json() as { id: string };
-  return { url: `${API_BASE_URL}/api/files/public/${encodeURIComponent(uploaded.id)}` };
+  const uploaded = (await response.json()) as { id: string };
+  return {
+    url: `${API_BASE_URL}/api/files/public/${encodeURIComponent(uploaded.id)}`,
+  };
 }
 
 export const crmApi = {
   listLeadForms: () => request<ApiLeadForm[]>("/lead-forms"),
-  getLeadForm: (id: string) => request<ApiLeadForm>(`/lead-forms/${encodeURIComponent(id)}`),
-  createLeadForm: (input: Pick<ApiLeadForm, "title" | "description" | "fields" | "submitMessage">) => request<ApiLeadForm>("/lead-forms", { method: "POST", body: JSON.stringify(input) }),
-  updateLeadForm: (id: string, input: Pick<ApiLeadForm, "title" | "description" | "fields" | "submitMessage">) => request<ApiLeadForm>(`/lead-forms/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(input) }),
-  setLeadFormStatus: (id: string, status: "active" | "inactive") => request<ApiLeadForm>(`/lead-forms/${encodeURIComponent(id)}/status`, { method: "PATCH", body: JSON.stringify({ status }) }),
-  deleteLeadForm: (id: string, confirmation: string) => request<{ deleted: boolean; id: string }>(`/lead-forms/${encodeURIComponent(id)}`, { method: "DELETE", body: JSON.stringify({ confirmation }) }),
+  getLeadForm: (
+    id: string,
+    limit = 50,
+    cursor?: { submittedAt: string; id: string },
+  ) => {
+    const params = new URLSearchParams({ limit: String(limit) });
+    if (cursor) {
+      params.set("before", cursor.submittedAt);
+      params.set("beforeId", cursor.id);
+    }
+    return request<ApiLeadForm>(
+      `/lead-forms/${encodeURIComponent(id)}?${params}`,
+    );
+  },
+  createLeadForm: (
+    input: Pick<
+      ApiLeadForm,
+      "title" | "description" | "fields" | "submitMessage"
+    >,
+  ) =>
+    request<ApiLeadForm>("/lead-forms", {
+      method: "POST",
+      body: JSON.stringify(input),
+    }),
+  updateLeadForm: (
+    id: string,
+    input: Pick<
+      ApiLeadForm,
+      "title" | "description" | "fields" | "submitMessage"
+    >,
+  ) =>
+    request<ApiLeadForm>(`/lead-forms/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    }),
+  setLeadFormStatus: (id: string, status: "active" | "inactive") =>
+    request<ApiLeadForm>(`/lead-forms/${encodeURIComponent(id)}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ status }),
+    }),
+  deleteLeadForm: (
+    id: string,
+    confirmation: string,
+    confirmationPhrase: string,
+  ) =>
+    request<{ deleted: boolean; id: string }>(
+      `/lead-forms/${encodeURIComponent(id)}`,
+      {
+        method: "DELETE",
+        body: JSON.stringify({ confirmation, confirmationPhrase }),
+      },
+    ),
   uploadCampaignImage,
   getTeamContext: () => request<ApiTeamContext>("/team/context"),
   getTeam: () => request<ApiTeam>("/team"),
-  inviteTeamMember: (input: { email: string; role: Exclude<TeamRole, "super_admin">; permissions: TeamPermission[] }) =>
-    request<{ id: string; email: string; role: TeamRole; permissions: TeamPermission[]; expiresAt: string; inviteUrl: string; emailSent: boolean; deliveryError: string | null }>("/team/invitations", { method: "POST", body: JSON.stringify(input) }),
-  acceptInvitation: (token: string) => request<{ accepted: boolean; workspaceId: string; role: TeamRole }>("/team/invitations/accept", { method: "POST", body: JSON.stringify({ token }) }),
-  updateTeamMember: (userId: string, input: { role: Exclude<TeamRole, "super_admin">; permissions: TeamPermission[] }) =>
-    request(`/team/members/${encodeURIComponent(userId)}`, { method: "PATCH", body: JSON.stringify(input) }),
-  removeTeamMember: (userId: string) => request<{ removed: boolean; userId: string }>(`/team/members/${encodeURIComponent(userId)}`, { method: "DELETE" }),
-  cancelTeamInvitation: (id: string) => request<{ cancelled: boolean; id: string }>(`/team/invitations/${encodeURIComponent(id)}`, { method: "DELETE" }),
-  selectWorkspace: (workspaceId: string) => request<{ workspaceId: string }>("/team/active-workspace", { method: "PATCH", body: JSON.stringify({ workspaceId }) }),
+  inviteTeamMember: (input: {
+    email: string;
+    role: Exclude<TeamRole, "super_admin">;
+    permissions: TeamPermission[];
+  }) =>
+    request<{
+      id: string;
+      email: string;
+      role: TeamRole;
+      permissions: TeamPermission[];
+      expiresAt: string;
+      inviteUrl: string;
+      emailSent: boolean;
+      deliveryError: string | null;
+    }>("/team/invitations", { method: "POST", body: JSON.stringify(input) }),
+  acceptInvitation: (token: string) =>
+    request<{ accepted: boolean; workspaceId: string; role: TeamRole }>(
+      "/team/invitations/accept",
+      { method: "POST", body: JSON.stringify({ token }) },
+    ),
+  updateTeamMember: (
+    userId: string,
+    input: {
+      role: Exclude<TeamRole, "super_admin">;
+      permissions: TeamPermission[];
+    },
+  ) =>
+    request(`/team/members/${encodeURIComponent(userId)}`, {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    }),
+  removeTeamMember: (userId: string) =>
+    request<{ removed: boolean; userId: string }>(
+      `/team/members/${encodeURIComponent(userId)}`,
+      { method: "DELETE" },
+    ),
+  cancelTeamInvitation: (id: string) =>
+    request<{ cancelled: boolean; id: string }>(
+      `/team/invitations/${encodeURIComponent(id)}`,
+      { method: "DELETE" },
+    ),
+  selectWorkspace: (workspaceId: string) =>
+    request<{ workspaceId: string }>("/team/active-workspace", {
+      method: "PATCH",
+      body: JSON.stringify({ workspaceId }),
+    }),
   getSettings: () => request<ApiSettings>("/settings"),
-  updateSettings: (input: { organizationName: string; timezone: string; senderName: string }) =>
-    request<ApiSettings["workspace"]>("/settings", { method: "PATCH", body: JSON.stringify(input) }),
+  updateSettings: (input: {
+    organizationName: string;
+    timezone: string;
+    senderName: string;
+  }) =>
+    request<ApiSettings["workspace"]>("/settings", {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    }),
   updateAuditRetention: (auditRetentionDays: number) =>
-    request<ApiSettings["workspace"]>("/settings", { method: "PATCH", body: JSON.stringify({ auditRetentionDays }) }),
-  createPrivacyRequest: (input: { requestType: ApiPrivacyRequest["requestType"]; email: string }) =>
-    request<ApiPrivacyRequest>("/settings/privacy-requests", { method: "POST", body: JSON.stringify(input) }),
+    request<ApiSettings["workspace"]>("/settings", {
+      method: "PATCH",
+      body: JSON.stringify({ auditRetentionDays }),
+    }),
+  createPrivacyRequest: (input: {
+    requestType: ApiPrivacyRequest["requestType"];
+    email: string;
+  }) =>
+    request<ApiPrivacyRequest>("/settings/privacy-requests", {
+      method: "POST",
+      body: JSON.stringify(input),
+    }),
   testZohoCampaignsConnection: () =>
-    request<{ connected: boolean; provider: string }>("/campaigns/zoho/test-connection", { method: "POST" }),
-  listAuditEvents: (options: { search?: string; eventType?: string; limit?: number; offset?: number } = {}) => {
+    request<{ connected: boolean; provider: string }>(
+      "/campaigns/zoho/test-connection",
+      { method: "POST" },
+    ),
+  listAuditEvents: (
+    options: {
+      search?: string;
+      eventType?: string;
+      limit?: number;
+      offset?: number;
+    } = {},
+  ) => {
     const params = new URLSearchParams();
     if (options.search) params.set("search", options.search);
-    if (options.eventType && options.eventType !== "All activity") params.set("eventType", options.eventType);
+    if (options.eventType && options.eventType !== "All activity")
+      params.set("eventType", options.eventType);
     if (options.limit !== undefined) params.set("limit", String(options.limit));
-    if (options.offset !== undefined) params.set("offset", String(options.offset));
-    return request<ApiAuditList>(`/audit-events${params.size ? `?${params}` : ""}`);
+    if (options.offset !== undefined)
+      params.set("offset", String(options.offset));
+    return request<ApiAuditList>(
+      `/audit-events${params.size ? `?${params}` : ""}`,
+    );
   },
-  createAuditEvent: (event: { actorName: string; actorEmail: string; action: string; details: string; eventType: string }) =>
-    request<ApiAuditEvent>("/audit-events", { method: "POST", body: JSON.stringify(event) }),
+  createAuditEvent: (event: {
+    actorName: string;
+    actorEmail: string;
+    action: string;
+    details: string;
+    eventType: string;
+  }) =>
+    request<ApiAuditEvent>("/audit-events", {
+      method: "POST",
+      body: JSON.stringify(event),
+    }),
   getAnalytics: (periodDays: 7 | 30 | 90) =>
     request<ApiAnalytics>(`/analytics?period=${periodDays}`),
   listContacts: () => request<ApiContact[]>("/contacts"),
@@ -307,10 +583,15 @@ export const crmApi = {
       { method: "POST", body: JSON.stringify(email) },
     ),
   sendContactSms: (id: string, message: string) =>
-    request<{ sent: number; recipient: string; messageId: string; status: string }>(
-      `/contacts/${encodeURIComponent(id)}/sms`,
-      { method: "POST", body: JSON.stringify({ message }) },
-    ),
+    request<{
+      sent: number;
+      recipient: string;
+      messageId: string;
+      status: string;
+    }>(`/contacts/${encodeURIComponent(id)}/sms`, {
+      method: "POST",
+      body: JSON.stringify({ message }),
+    }),
   mergeContact: (
     targetId: string,
     sourceId: string | undefined,
@@ -375,22 +656,37 @@ export const crmApi = {
   listCampaigns: () => request<ApiCampaign[]>("/campaigns"),
   listTemplates: () => request<ApiTemplate[]>("/templates"),
   createTemplate: (template: ApiTemplateInput) =>
-    request<ApiTemplate>("/templates", { method: "POST", body: JSON.stringify(template) }),
+    request<ApiTemplate>("/templates", {
+      method: "POST",
+      body: JSON.stringify(template),
+    }),
   updateTemplate: (id: string, template: ApiTemplateInput) =>
-    request<ApiTemplate>(`/templates/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(template) }),
+    request<ApiTemplate>(`/templates/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify(template),
+    }),
   deleteTemplate: (id: string) =>
-    request<{ deleted: boolean; id: string }>(`/templates/${encodeURIComponent(id)}`, { method: "DELETE" }),
+    request<{ deleted: boolean; id: string }>(
+      `/templates/${encodeURIComponent(id)}`,
+      { method: "DELETE" },
+    ),
   useTemplate: (id: string) =>
-    request<{ id: string; useCount: number }>(`/templates/${encodeURIComponent(id)}/use`, { method: "POST" }),
+    request<{ id: string; useCount: number }>(
+      `/templates/${encodeURIComponent(id)}/use`,
+      { method: "POST" },
+    ),
   createCampaign: (campaign: ApiCampaignInput) =>
     request<ApiCampaign>("/campaigns", {
       method: "POST",
       body: JSON.stringify(campaign),
     }),
   getSmsProviderStatus: () =>
-    request<{ configured: boolean; senderId: string | null; countryCode: string; channel: string }>(
-      "/campaigns/sms/provider-status",
-    ),
+    request<{
+      configured: boolean;
+      senderId: string | null;
+      countryCode: string;
+      channel: string;
+    }>("/campaigns/sms/provider-status"),
   testTermiiConnection: () =>
     request<{
       connected: boolean;
@@ -406,10 +702,17 @@ export const crmApi = {
       "/campaigns/whatsapp/provider-status",
     ),
   refreshWhatsAppDelivery: (id: string) =>
-    request<{ total: number; delivered: number; failed: number; pending: number; errors: string[]; status: string; lastError: string | null }>(
-      `/campaigns/${encodeURIComponent(id)}/whatsapp-delivery`,
-      { method: "POST" },
-    ),
+    request<{
+      total: number;
+      delivered: number;
+      failed: number;
+      pending: number;
+      errors: string[];
+      status: string;
+      lastError: string | null;
+    }>(`/campaigns/${encodeURIComponent(id)}/whatsapp-delivery`, {
+      method: "POST",
+    }),
   updateCampaign: (id: string, campaign: ApiCampaignInput) =>
     request<ApiCampaign>(`/campaigns/${encodeURIComponent(id)}`, {
       method: "PATCH",
@@ -460,13 +763,46 @@ export const crmApi = {
 };
 
 export async function getPublicLeadForm(slug: string) {
-  const response = await fetch(`${API_BASE_URL}/api/lead-forms/public/${encodeURIComponent(slug)}`);
-  if (!response.ok) throw new Error(response.status === 404 ? "This form is unavailable." : "Could not load this form.");
-  return response.json() as Promise<Pick<ApiLeadForm, "id" | "title" | "description" | "fields" | "submitMessage">>;
+  const response = await fetch(
+    `${API_BASE_URL}/api/lead-forms/public/${encodeURIComponent(slug)}`,
+  );
+  if (!response.ok)
+    throw new Error(
+      response.status === 404
+        ? "This form is unavailable."
+        : "Could not load this form.",
+    );
+  return response.json() as Promise<
+    Pick<
+      ApiLeadForm,
+      "id" | "title" | "description" | "fields" | "submitMessage"
+    > & { version: string }
+  >;
 }
-export async function submitPublicLeadForm(slug: string, answers: Record<string, string | string[]>) {
-  const response = await fetch(`${API_BASE_URL}/api/lead-forms/public/${encodeURIComponent(slug)}/responses`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ answers }) });
-  if (!response.ok) { const payload = await response.json().catch(() => ({})) as { message?: string }; throw new Error(payload.message ?? "Could not submit this response."); }
+export async function submitPublicLeadForm(
+  slug: string,
+  answers: Record<string, string | string[]>,
+  version: string,
+) {
+  const response = await fetch(
+    `${API_BASE_URL}/api/lead-forms/public/${encodeURIComponent(slug)}/responses`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ answers, version }),
+    },
+  );
+  if (!response.ok) {
+    const payload = (await response.json().catch(() => ({}))) as {
+      message?: unknown;
+    };
+    const message = Array.isArray(payload.message)
+      ? payload.message.join(" ")
+      : typeof payload.message === "string"
+        ? payload.message
+        : "Could not submit this response.";
+    throw new Error(message);
+  }
   return response.json() as Promise<{ submitted: boolean; message: string }>;
 }
 
