@@ -270,8 +270,17 @@ export function ContactProfile({
               <b>{contact.category}</b>
             </div>
             <div>
-              <small>Contact since</small>
-              <b>{contact.date}</b>
+              <small>Date added</small>
+              <b>
+                {contact.addedAt
+                  ? new Date(contact.addedAt).toLocaleString()
+                  : contact.date}
+              </b>
+            </div>
+            <div>
+              <small>Added via</small>
+              <b>{contact.acquisitionSource === "form" ? "Form" : contact.acquisitionSource === "import" ? "Import" : contact.acquisitionSource === "manual" ? "Added manually" : "Unknown (existing record)"}</b>
+              {contact.acquisitionSource === "form" && contact.acquisitionDetail && <b>{contact.acquisitionDetail}</b>}
             </div>
             <div>
               <small>Interests</small>

@@ -34,6 +34,9 @@ export type Contact = {
   initials: string;
   color: string;
   date: string;
+  addedAt?: string;
+  acquisitionSource?: "manual" | "import" | "form" | "unknown";
+  acquisitionDetail?: string;
 };
 export type EmailBlock = {
   id: string;

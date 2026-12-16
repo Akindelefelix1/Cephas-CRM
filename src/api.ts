@@ -19,9 +19,13 @@ export type ApiContact = {
   emailConsent: "Subscribed" | "Unsubscribed" | "Pending";
   smsConsent: "Subscribed" | "Unsubscribed" | "Pending";
   whatsappConsent: "Subscribed" | "Unsubscribed" | "Pending";
+  acquisitionSource?: "manual" | "import" | "form" | "unknown";
+  acquisitionDetail?: string | null;
   createdAt: string;
 };
 export type ApiCategory = { id: string; name: string };
+export type ApiLeadFormField = { id: string; label: string; type: "short" | "paragraph" | "email" | "number" | "date" | "select" | "radio" | "checkbox"; required: boolean; options?: string[]; contactField?: string };
+export type ApiLeadForm = { id: string; title: string; description: string; slug: string; fields: ApiLeadFormField[]; status: "active" | "inactive"; submitMessage: string; responseCount: number; createdAt: string; updatedAt: string; responses?: { id: string; answers: Record<string, string | string[]>; submittedAt: string; contactId: string | null }[] };
 export type ApiSettings = {
   workspace: { ownerId: string; organizationName: string; timezone: string; senderName: string; auditRetentionDays: number; updatedAt?: string };
   integrations: {
@@ -233,6 +237,12 @@ async function uploadCampaignImage(file: File): Promise<{ url: string }> {
 }
 
 export const crmApi = {
+  listLeadForms: () => request<ApiLeadForm[]>("/lead-forms"),
+  getLeadForm: (id: string) => request<ApiLeadForm>(`/lead-forms/${encodeURIComponent(id)}`),
+  createLeadForm: (input: Pick<ApiLeadForm, "title" | "description" | "fields" | "submitMessage">) => request<ApiLeadForm>("/lead-forms", { method: "POST", body: JSON.stringify(input) }),
+  updateLeadForm: (id: string, input: Pick<ApiLeadForm, "title" | "description" | "fields" | "submitMessage">) => request<ApiLeadForm>(`/lead-forms/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(input) }),
+  setLeadFormStatus: (id: string, status: "active" | "inactive") => request<ApiLeadForm>(`/lead-forms/${encodeURIComponent(id)}/status`, { method: "PATCH", body: JSON.stringify({ status }) }),
+  deleteLeadForm: (id: string, confirmation: string) => request<{ deleted: boolean; id: string }>(`/lead-forms/${encodeURIComponent(id)}`, { method: "DELETE", body: JSON.stringify({ confirmation }) }),
   uploadCampaignImage,
   getTeamContext: () => request<ApiTeamContext>("/team/context"),
   getTeam: () => request<ApiTeam>("/team"),
@@ -449,6 +459,17 @@ export const crmApi = {
     }),
 };
 
+export async function getPublicLeadForm(slug: string) {
+  const response = await fetch(`${API_BASE_URL}/api/lead-forms/public/${encodeURIComponent(slug)}`);
+  if (!response.ok) throw new Error(response.status === 404 ? "This form is unavailable." : "Could not load this form.");
+  return response.json() as Promise<Pick<ApiLeadForm, "id" | "title" | "description" | "fields" | "submitMessage">>;
+}
+export async function submitPublicLeadForm(slug: string, answers: Record<string, string | string[]>) {
+  const response = await fetch(`${API_BASE_URL}/api/lead-forms/public/${encodeURIComponent(slug)}/responses`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ answers }) });
+  if (!response.ok) { const payload = await response.json().catch(() => ({})) as { message?: string }; throw new Error(payload.message ?? "Could not submit this response."); }
+  return response.json() as Promise<{ submitted: boolean; message: string }>;
+}
+
 export function contactFromApi(contact: ApiContact) {
   const name = [contact.firstName, contact.lastName].filter(Boolean).join(" ");
   const initials = name
@@ -473,5 +494,8 @@ export function contactFromApi(contact: ApiContact) {
     initials,
     color: "lavender",
     date: new Date(contact.createdAt).toLocaleDateString(),
+    addedAt: contact.createdAt,
+    acquisitionSource: contact.acquisitionSource ?? "unknown",
+    acquisitionDetail: contact.acquisitionDetail ?? undefined,
   };
 }

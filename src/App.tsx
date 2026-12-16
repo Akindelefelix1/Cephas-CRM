@@ -136,11 +136,7 @@ const NotificationsPage = lazy(() =>
     default: module.NotificationsPage,
   })),
 );
-const ComingSoon = lazy(() =>
-  import("./pages/NotificationsPage").then((module) => ({
-    default: module.ComingSoon,
-  })),
-);
+const LeadFormsPage = lazy(() => import("./pages/LeadFormsPage").then((module) => ({ default: module.LeadFormsPage })));
 const ModalDialog = lazy(() =>
   import("./components/ModalDialog").then((module) => ({
     default: module.ModalDialog,
@@ -576,6 +572,9 @@ export function CRMApp({
       window.history.pushState({}, "", path);
     }
     setPage(p);
+    if (p === "Audiences" || p === "Audience profile") {
+      setAudienceReloadKey((key) => key + 1);
+    }
     setMobile(false);
     setSelected([]);
   };
@@ -2319,11 +2318,10 @@ export function CRMApp({
             </div>
           ))}
           <div className="nav-group">
-            <p>COMING LATER</p>
-            <button className="nav-item muted" onClick={() => go("Leads")}>
+            <p>LEAD MANAGEMENT</p>
+            <button className={`nav-item ${page === "Leads" ? "active" : ""}`} onClick={() => go("Leads")}>
               <Activity size={18} />
-              <span>Lead management</span>
-              <span className="soon">Soon</span>
+              <span>Forms</span>
             </button>
           </div>
         </div>
@@ -2720,7 +2718,7 @@ export function CRMApp({
                   onWorkspaceNameChange={setWorkspaceDisplayName}
                 />
               )}
-              {page === "Leads" && <ComingSoon />}
+              {page === "Leads" && <LeadFormsPage />}
             </Suspense>
           </FeatureErrorBoundary>
           <footer className="footer">
