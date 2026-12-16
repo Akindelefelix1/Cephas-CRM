@@ -817,15 +817,24 @@ export function LeadFormsPage() {
                     <time>
                       {new Date(response.submittedAt).toLocaleString()}
                     </time>
-                    {(response.fieldSnapshot?.length
-                      ? response.fieldSnapshot
-                      : responses.fields
-                    ).map((field) => (
-                      <p key={field.id}>
-                        <b>{field.label}</b>
-                        <span>{answerText(response.answers[field.id])}</span>
-                      </p>
-                    ))}
+                    <div className="lead-response-table-wrap">
+                      <table className="lead-response-table">
+                        <thead>
+                          <tr><th scope="col">Question</th><th scope="col">Answer</th></tr>
+                        </thead>
+                        <tbody>
+                          {(response.fieldSnapshot?.length
+                            ? response.fieldSnapshot
+                            : responses.fields
+                          ).map((field) => (
+                            <tr key={field.id}>
+                              <th scope="row">{field.label}</th>
+                              <td>{answerText(response.answers[field.id])}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                   </article>
                 ))
               ) : (

@@ -27,6 +27,8 @@ import type {
 import { getSmsEstimate, serializeEmailBlocks } from "../utils/campaignContent";
 import { isValidSmsSenderId } from "../utils/smsSenderId";
 
+const ALL_CONTACTS_TARGET = "__all_contacts__";
+
 export function ModalDialog({
   kind,
   categories,
@@ -1545,8 +1547,9 @@ export function ModalDialog({
                   {kind === "email" && (
                     <details className="campaign-exclusions" open={contactPickerOpen} onToggle={(event) => setContactPickerOpen(event.currentTarget.open)}>
                       <summary>
-                        Send directly to contacts <small>{directContactIds.length ? `${directContactIds.length} selected` : "Optional"}</small>
+                        Send directly to contacts <small>{directContactIds.includes(ALL_CONTACTS_TARGET) ? "All contacts selected" : directContactIds.length ? `${directContactIds.length} selected` : "Optional"}</small>
                       </summary>
+                      <label className="select-all-contacts-option"><input type="checkbox" checked={directContactIds.includes(ALL_CONTACTS_TARGET)} onChange={(event) => setDirectContactIds(event.target.checked ? [ALL_CONTACTS_TARGET] : [])} /><span><b>Select all contacts</b><small>{contacts.length.toLocaleString()} contacts; channel consent and exclusions still apply</small></span></label>
                       <div className="audience-picker-search">
                         <Search size={14} />
                         <input value={contactSearch} onChange={(event) => setContactSearch(event.target.value)} placeholder="Search contacts by name or email" aria-label="Search contacts" />
@@ -1554,7 +1557,7 @@ export function ModalDialog({
                       <div className="campaign-exclusion-list">
                         {contacts.filter((contact) => contact.id && `${contact.name} ${contact.email}`.toLowerCase().includes(contactSearch.toLowerCase())).map((contact) => (
                           <label key={contact.id}>
-                          <input type="checkbox" checked={directContactIds.includes(contact.id!)} disabled={contact.status !== "Subscribed"} onChange={(event) => setDirectContactIds((current) => event.target.checked ? Array.from(new Set([...current, contact.id!])) : current.filter((id) => id !== contact.id))} />
+                          <input type="checkbox" checked={directContactIds.includes(ALL_CONTACTS_TARGET) || directContactIds.includes(contact.id!)} disabled={directContactIds.includes(ALL_CONTACTS_TARGET) || contact.status !== "Subscribed"} onChange={(event) => setDirectContactIds((current) => event.target.checked ? Array.from(new Set([...current, contact.id!])) : current.filter((id) => id !== contact.id))} />
                             <span><b>{contact.name}</b><small>{contact.email} · Email {contact.status.toLowerCase()}</small></span>
                           </label>
                         ))}
@@ -1835,6 +1838,7 @@ export function ModalDialog({
                                   Public image URL
                                   <input
                                     type="url"
+                                    maxLength={2048}
                                     value={block.content}
                                     placeholder="https://example.com/image.png"
                                     onChange={(event) =>
@@ -1842,6 +1846,7 @@ export function ModalDialog({
                                     }
                                   />
                                 </label>
+                                <EmailImagePreview key={block.content} src={block.content} />
                               </div>
                             )}
                             {(block.type === "link" ||
@@ -2189,4 +2194,18 @@ export function ModalDialog({
       </div>
     </div>
   );
+}
+
+function EmailImagePreview({ src }: { src: string }) {
+  const [failed, setFailed] = useState(false);
+  let safeSrc = "";
+  try {
+    const url = new URL(src);
+    if (url.protocol === "https:") safeSrc = url.href;
+  } catch {
+    // The URL may still be incomplete while the user is typing.
+  }
+  if (!safeSrc) return <p className="email-image-preview-empty">Enter a publicly accessible HTTPS image URL to preview it here.</p>;
+  if (failed) return <p className="email-image-preview-empty" role="status">Image preview unavailable. Check the URL and make sure the image is publicly accessible.</p>;
+  return <div className="email-image-preview"><img src={safeSrc} alt="Email image preview" onError={() => setFailed(true)} /><small>Image preview</small></div>;
 }

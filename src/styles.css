@@ -5489,6 +5489,26 @@ tbody tr:hover {
   padding: 8px 4px;
   cursor: pointer;
 }
+.select-all-contacts-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 4px;
+  margin-top: 8px;
+  border-bottom: 1px solid var(--border, #e8e6ef);
+  cursor: pointer;
+}
+.select-all-contacts-option span {
+  display: grid;
+  gap: 2px;
+}
+.select-all-contacts-option b {
+  font-size: 12px;
+}
+.select-all-contacts-option small {
+  color: var(--muted, #77778b);
+  font-size: 11px;
+}
 .campaign-exclusion-list label span {
   display: grid;
   gap: 2px;
@@ -5710,6 +5730,28 @@ tbody tr:hover {
 .email-image-fields {
   display: grid;
   gap: 12px;
+}
+.email-image-preview {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--border, #e8e6ef);
+  border-radius: 8px;
+  background: #fff;
+}
+.email-image-preview img {
+  display: block;
+  max-width: 100%;
+  max-height: 240px;
+  object-fit: contain;
+  border-radius: 4px;
+}
+.email-image-preview small,
+.email-image-preview-empty {
+  margin: 0;
+  color: var(--muted, #77778b);
+  font-size: 11px;
 }
 .email-image-picker {
   display: grid;
@@ -6628,3 +6670,4 @@ textarea:focus-visible {
   }
 }
 .public-options table{width:100%;border-collapse:collapse;font-size:13px}.public-options th,.public-options td{padding:8px;text-align:center;border-bottom:1px solid #eeedf3}.public-options tbody th{text-align:left}.public-scale-item{display:inline-flex;align-items:center;gap:5px;margin:4px 10px 4px 0}.public-scale-item span{font-size:20px;color:#6957d9}.public-question>small{color:#77768d}
+.lead-response-table-wrap{width:100%;overflow-x:auto;margin-top:12px}.lead-response-table{width:100%;border-collapse:collapse;text-align:left;font-size:12px}.lead-response-table th,.lead-response-table td{padding:10px 8px;border-top:1px solid #eeedf3;vertical-align:top}.lead-response-table thead th{color:#77768d;font-weight:600;background:#faf9fd}.lead-response-table tbody th{width:38%;font-weight:650;color:#29283e}.lead-response-table td{color:#48475d;overflow-wrap:anywhere;white-space:pre-wrap}
